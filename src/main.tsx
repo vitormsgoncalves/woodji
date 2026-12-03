@@ -12,7 +12,7 @@ import ptPT from '@astryxdesign/core/locales/pt-PT.generated.js';
 import { StoreProvider } from './lib/store';
 
 // Com VITE_SUPABASE_URL definido (Netlify), a loja usa o Supabase; sem ele, usa o Claude ou a demo.
-const Provider = import.meta.env.VITE_SUPABASE_URL
+const Provider = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_DEMO !== '1'
   ? (await import('./lib/supabase-store')).SupabaseStoreProvider
   : StoreProvider;
 

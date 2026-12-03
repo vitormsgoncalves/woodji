@@ -1,4 +1,4 @@
-name: Publicar demonstração no GitHub Pages
+name: Publicar a loja no GitHub Pages
 
 on:
   push:
@@ -24,13 +24,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx vite build --outDir dist-demo
+      # Loja real, ligada ao Supabase (valores públicos: a segurança está nas regras da base de dados)
+      - run: npx vite build --outDir site
+        env:
+          VITE_SUPABASE_URL: https://nrsjsrfmthpdkflrfxwe.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_7ppUyufPd2zzKuiInYwcXQ_0mg8cFvo
+      # Demonstração com dados fictícios, em /demo
+      - run: npx vite build --outDir site/demo
         env:
           VITE_DEMO: '1'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist-demo
+          path: site
   deploy:
     needs: build
     runs-on: ubuntu-latest

@@ -9,6 +9,11 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Divider } from '@astryxdesign/core/Divider';
 import { useStore, type Provider } from '../lib/store';
+import { siGoogle } from 'simple-icons';
+
+const GoogleIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d={siGoogle.path} fill={'#' + siGoogle.hex} /></svg>
+);
 
 /** Entrada ou registo com Google ou link por email. A conta cria-se na primeira entrada. */
 export function AuthCard({ title, description }: { title: string; description: string }) {
@@ -44,7 +49,7 @@ export function AuthCard({ title, description }: { title: string; description: s
           <Text color="secondary">{description}</Text>
         </VStack>
         <VStack gap={2}>
-          <Button label="Continuar com Google" size="lg" width="100%" onClick={() => go('google')} isLoading={busy === 'google'} isDisabled={!!busy && busy !== 'google'} />
+          <Button label="Continuar com Google" icon={<GoogleIcon />} size="lg" width="100%" onClick={() => go('google')} isLoading={busy === 'google'} isDisabled={!!busy && busy !== 'google'} />
         </VStack>
         <HStack gap={2} vAlign="center"><Divider /><Text color="secondary" textWrap="nowrap">ou com o email</Text><Divider /></HStack>
         {sent ? (

@@ -35,12 +35,15 @@ export interface Material { id: string; name: string; m2: number }
 export interface Settings {
   company: string; phone: string; email: string; address: string;
   bank: string; iban: string; holder: string; express: string;
+  /** Métodos que o cliente vê ao pagar. visaLink: link de pagamento por cartão do banco ou do prestador. */
+  payExpress: boolean; payVisa: boolean; payTransfer: boolean; visaLink: string;
   laborPct: number; vatPct: number; leadDays: number; materials: Material[];
 }
 
 export const defaultSettings: Settings = {
   company: 'Woodji', phone: '', email: '', address: 'Luanda, Angola',
   bank: '', iban: '', holder: 'Woodji', express: '',
+  payExpress: true, payVisa: true, payTransfer: true, visaLink: '',
   laborPct: 60, vatPct: 14, leadDays: 21,
   materials: [
     { id: 'mdf18', name: 'MDF 18 mm', m2: 9500 },

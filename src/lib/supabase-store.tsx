@@ -173,12 +173,12 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
       account,
       signIn: async (provider) => {
         try { sessionStorage.setItem(RETURN_KEY, (location.hash || '#inicio').slice(1)); } catch { /* nada */ }
-        const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin } });
+        const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } });
         fail(error, 'A entrada com Google falhou');
       },
       signInEmail: async (email) => {
         try { sessionStorage.setItem(RETURN_KEY, (location.hash || '#inicio').slice(1)); } catch { /* nada */ }
-        const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } });
+        const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
         fail(error, 'Não foi possível enviar o email');
       },
       signOut: async () => { await supabase.auth.signOut(); location.hash = 'inicio'; },

@@ -52,6 +52,8 @@ function Editor({ o }: { o: Order }) {
   const [busy, setBusy] = useState('');
   const [preview, setPreview] = useState(false);
   const [confirm, setConfirm] = useState<null | 'cancel' | 'pay'>(null);
+  const [payMethod, setPayMethod] = useState<string>(o.payment?.method ?? 'Transferência bancária');
+  const [payAmount, setPayAmount] = useState<number | null>(null);
   const [aiErr, setAiErr] = useState('');
   const [drawingUpload, setDrawingUpload] = useState<File | null>(null);
   const [proj, setProj] = useState<ReturnType<typeof projectFromOrder> | null>(null);
@@ -99,7 +101,10 @@ function Editor({ o }: { o: Order }) {
   }, `Orçamento enviado a ${o.profile.name || 'cliente'}.`);
 
   const move = (to: Status, note: string, extra = {}) => run(to, () => st.setStatus(o, to, note, extra), `Pedido marcado como "${STATUS[to].label}".`);
-  const confirmPay = () => { setConfirm(null); const now = Date.now(); move('pago', `Pagamento de ${kz(t.total)} confirmado`, { paidAt: now, paidAmount: t.total, deliveryDate: now + q.leadDays * DAY }); };
+  const confirmPay = () => {
+    setConfirm(null); const now = Date.now(); const amount = payAmount ?? t.total;
+    move('pago', `Pagamento de ${kz(amount)} confirmado (${payMethod}${o.payment ? '' : ', registado pela loja'})`, { paidAt: now, paidAmount: amount, deliveryDate: now + q.leadDays * DAY });
+  };
 
   async function aiFill() {
     if (!st.p?.sample) return;
@@ -272,7 +277,7 @@ Responde só com JSON: {"items":[{"desc":"texto curto","shape":"movel|mesa|paine
             <Button label={a.status === 'orcamentado' ? 'Reenviar orçamento atualizado' : 'Enviar orçamento ao cliente'} variant="primary" size="lg" onClick={send} isLoading={busy === 'send'} isDisabled={!q.items.length || t.total <= 0} />
             <Button label="Guardar rascunho" size="lg" onClick={saveDraft} isLoading={busy === 'draft'} isDisabled={!dirty && !drawingUpload} />
           </>}
-          {a.status === 'orcamentado' && !o.payment && <Button label="Registar pagamento recebido" size="lg" onClick={() => setConfirm('pay')} />}
+          {a.status === 'orcamentado' && <Button label="Marcar como pago" size="lg" onClick={() => setConfirm('pay')} />}
           {a.status === 'pago' && <Button label="Iniciar produção" variant="primary" size="lg" onClick={() => move('em_producao', 'Entrou na oficina')} isLoading={busy === 'em_producao'} />}
           {a.status === 'em_producao' && <Button label="Marcar como pronto" variant="primary" size="lg" onClick={() => move('pronto', 'Pronto para entrega')} isLoading={busy === 'pronto'} />}
           {a.status === 'pronto' && <Button label="Marcar como entregue" variant="primary" size="lg" onClick={() => move('entregue', 'Entregue ao cliente')} isLoading={busy === 'entregue'} />}
@@ -298,12 +303,14 @@ Responde só com JSON: {"items":[{"desc":"texto curto","shape":"movel|mesa|paine
       </Dialog>
 
       <Dialog isOpen={confirm === 'pay'} onOpenChange={(v) => !v && setConfirm(null)} width={460}>
-        <DialogHeader title={`Confirmar pagamento de ${kz(t.total)}?`} onOpenChange={(v) => !v && setConfirm(null)} />
+        <DialogHeader title="Marcar como pago" onOpenChange={(v) => !v && setConfirm(null)} />
         <VStack gap={4} padding={5}>
-          <Text>O pedido passa a "Pagamento confirmado" e a entrega fica marcada para {date(Date.now() + q.leadDays * DAY)}. O orçamento deixa de poder ser alterado.</Text>
+          <Text>O pedido passa a "Pagamento confirmado" e a entrega fica marcada para {date(Date.now() + q.leadDays * DAY)}. O orçamento deixa de poder ser alterado.{o.payment ? '' : ' O cliente não enviou comprovativo: confirme que o dinheiro entrou.'}</Text>
+          <Selector label="Como pagou" options={['Multicaixa Express', 'Cartão Visa', 'Transferência bancária', 'Numerário', 'Outro']} value={payMethod} onChange={(v) => v && setPayMethod(v)} width="100%" />
+          <NumberInput label="Valor recebido" units="Kz" formatValue={fmtN} value={payAmount ?? t.total} onChange={setPayAmount} min={0} step={500} description={payAmount !== null && payAmount !== t.total ? `O orçamento é de ${kz(t.total)}.` : undefined} />
           <HStack gap={2} hAlign="end" wrap="wrap">
             <Button label="Ainda não" onClick={() => setConfirm(null)} />
-            <Button label="Confirmar pagamento" variant="primary" onClick={confirmPay} isLoading={busy === 'pago'} />
+            <Button label="Marcar como pago" variant="primary" onClick={confirmPay} isLoading={busy === 'pago'} />
           </HStack>
         </VStack>
       </Dialog>

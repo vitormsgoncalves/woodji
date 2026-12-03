@@ -8,6 +8,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { Button } from '@astryxdesign/core/Button';
 import { Divider } from '@astryxdesign/core/Divider';
+import { Switch } from '@astryxdesign/core/Switch';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store';
 import { uid, type Settings } from '../lib/model';
@@ -57,6 +58,14 @@ export function SettingsPage() {
         <TextInput label="IBAN" value={f.iban} onChange={set('iban')} placeholder="AO06 0000 0000 0000 0000 0000 0" />
         <TextInput label="Número Multicaixa Express" type="tel" value={f.express} onChange={set('express')} isOptional />
       </Grid>
+      <VStack gap={2}>
+        <Heading level={3}>Métodos que o cliente vê</Heading>
+        <Switch label="Multicaixa Express" description="O cliente paga para o número acima e envia a captura do ecrã." value={f.payExpress} onChange={set('payExpress')} />
+        <Switch label="Cartão Visa" description="Precisa de um link de pagamento do banco ou do prestador de pagamentos." value={f.payVisa} onChange={set('payVisa')} />
+        {f.payVisa && <TextInput label="Link de pagamento com cartão" type="url" value={f.visaLink} onChange={set('visaLink')} isOptional placeholder="https://pagamentos.exemplo.ao/pagar?ref={codigo}&valor={valor}"
+          description="Pode usar {codigo} e {valor}: são trocados pelo código do pedido e o total. Sem link, o cliente vê o cartão como disponível em breve." />}
+        <Switch label="Transferência bancária" description="Mostra o banco, o IBAN e o titular." value={f.payTransfer} onChange={set('payTransfer')} />
+      </VStack>
 
       <Divider />
       <Heading level={2}>Preços e prazos</Heading>

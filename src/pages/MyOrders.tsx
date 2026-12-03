@@ -11,7 +11,7 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { FileInput } from '@astryxdesign/core/FileInput';
-import { Selector } from '@astryxdesign/core/Selector';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -148,19 +148,22 @@ export function OrderDetail({ id }: { id: string }) {
   );
 }
 
-const METHODS = ['Transferência bancária', 'Multicaixa Express', 'Depósito no balcão'];
+type Method = 'express' | 'visa' | 'transfer';
+const METHOD_LABEL: Record<Method, string> = { express: 'Multicaixa Express', visa: 'Cartão Visa', transfer: 'Transferência bancária' };
 
 function PayDialog({ o, total, onClose }: { o: Order; total: number; onClose: () => void }) {
   const st = useStore();
   const toast = useToast();
   const s = st.settings;
-  const [method, setMethod] = useState<string | null>(METHODS[0]);
+  const methods = (['express', 'visa', 'transfer'] as Method[]).filter((m) => (m === 'express' ? s.payExpress : m === 'visa' ? s.payVisa : s.payTransfer));
+  const [method, setMethod] = useState<Method>(methods[0] ?? 'transfer');
   const [file, setFile] = useState<File | null>(null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState('');
 
   const copy = async (k: string, v: string) => { try { await navigator.clipboard.writeText(v); setCopied(k); } catch { setCopied(''); } };
+  const CopyBtn = ({ k, v }: { k: string; v: string }) => <Button size="sm" variant="ghost" label={copied === k ? 'Copiado' : 'Copiar'} onClick={() => copy(k, v)} />;
 
   async function send() {
     setTried(true);
@@ -168,7 +171,7 @@ function PayDialog({ o, total, onClose }: { o: Order; total: number; onClose: ()
     setBusy(true);
     try {
       const proof = await st.upload(file);
-      await st.patchMyOrder(o.id, { acceptedAt: Date.now(), payment: { method: method ?? METHODS[0], reference: o.code, proof, sentAt: Date.now() } });
+      await st.patchMyOrder(o.id, { acceptedAt: Date.now(), payment: { method: METHOD_LABEL[method], reference: o.code, proof, sentAt: Date.now() } });
       toast({ body: 'Comprovativo enviado. Avisamos quando o pagamento for confirmado.' });
       onClose();
       go('pedido-' + o.id);
@@ -177,22 +180,38 @@ function PayDialog({ o, total, onClose }: { o: Order; total: number; onClose: ()
   }
 
   return (
-    <Dialog isOpen onOpenChange={(v) => !v && onClose()} width={520} purpose="form">
+    <Dialog isOpen onOpenChange={(v) => !v && onClose()} width={540} purpose="form" maxHeight="92dvh">
       <DialogHeader title="Aceitar e pagar" subtitle={`${o.code}, ${kz(total)}`} onOpenChange={(v) => !v && onClose()} />
       <VStack gap={4} padding={5}>
-        <Text>Pague o valor total e envie o comprovativo. Use o código do pedido como descritivo.</Text>
+        {methods.length > 1 && (
+          <SegmentedControl label="Como quer pagar" value={method} onChange={(v) => setMethod(v as Method)}>
+            {methods.map((m) => <SegmentedControlItem key={m} value={m} label={METHOD_LABEL[m]} />)}
+          </SegmentedControl>
+        )}
         <MetadataList>
-          <MetadataListItem label="Valor"><HStack gap={2} vAlign="center"><Text weight="semibold">{kz(total)}</Text></HStack></MetadataListItem>
-          <MetadataListItem label="Descritivo"><HStack gap={2} vAlign="center"><Text>{o.code}</Text><Button size="sm" variant="ghost" label={copied === 'ref' ? 'Copiado' : 'Copiar'} onClick={() => copy('ref', o.code)} /></HStack></MetadataListItem>
-          {s.bank && <MetadataListItem label="Banco">{s.bank}</MetadataListItem>}
-          {s.iban && <MetadataListItem label="IBAN"><HStack gap={2} vAlign="center" wrap="wrap"><Text wordBreak="break-all">{s.iban}</Text><Button size="sm" variant="ghost" label={copied === 'iban' ? 'Copiado' : 'Copiar'} onClick={() => copy('iban', s.iban)} /></HStack></MetadataListItem>}
-          {s.holder && <MetadataListItem label="Titular">{s.holder}</MetadataListItem>}
-          {s.express && <MetadataListItem label="Multicaixa Express">{s.express}</MetadataListItem>}
+          <MetadataListItem label="Valor a pagar"><Text weight="semibold">{kz(total)}</Text></MetadataListItem>
+          <MetadataListItem label="Descritivo"><HStack gap={2} vAlign="center"><Text>{o.code}</Text><CopyBtn k="ref" v={o.code} /></HStack></MetadataListItem>
+          {method === 'express' && s.express && <MetadataListItem label="Número Multicaixa Express"><HStack gap={2} vAlign="center"><Text>{s.express}</Text><CopyBtn k="exp" v={s.express.replace(/\s/g, '')} /></HStack></MetadataListItem>}
+          {method === 'transfer' && <>
+            {s.bank && <MetadataListItem label="Banco">{s.bank}</MetadataListItem>}
+            {s.iban && <MetadataListItem label="IBAN"><HStack gap={2} vAlign="center" wrap="wrap"><Text wordBreak="break-all">{s.iban}</Text><CopyBtn k="iban" v={s.iban} /></HStack></MetadataListItem>}
+            {s.holder && <MetadataListItem label="Titular">{s.holder}</MetadataListItem>}
+          </>}
         </MetadataList>
-        {!s.iban && !s.express && <Banner status="warning" title="Dados de pagamento por configurar" description="Contacte a Woodji para receber o IBAN antes de pagar." collapsible={false} />}
-        <Selector label="Como pagou" options={METHODS} value={method ?? undefined} onChange={setMethod} width="100%" />
+
+        {method === 'express' && (s.express
+          ? <Text>Na app Multicaixa Express, escolha transferir para telemóvel, use este número, o valor exato e o código do pedido como descritivo. Depois junte a captura do ecrã de confirmação.</Text>
+          : <Banner status="warning" title="Número Multicaixa Express por configurar" description="Escolha outro método, ou contacte a Woodji." collapsible={false} />)}
+        {method === 'visa' && (s.visaLink
+          ? <VStack gap={2}>
+              <Text>O pagamento com cartão abre numa página segura do banco. No fim, guarde o recibo e junte-o aqui.</Text>
+              <HStack><Button label={`Pagar ${kz(total)} com cartão`} variant="primary" href={s.visaLink.replace('{codigo}', encodeURIComponent(o.code)).replace('{valor}', String(Math.round(total)))} target="_blank" /></HStack>
+            </VStack>
+          : <Banner status="info" title="Pagamento com cartão em breve" description="Por agora, pague por Multicaixa Express ou transferência." collapsible={false} />)}
+        {method === 'transfer' && !s.iban && <Banner status="warning" title="IBAN por configurar" description="Contacte a Woodji para receber o IBAN antes de pagar." collapsible={false} />}
+
         <FileInput label="Comprovativo" mode="dropzone" value={file} onChange={(f) => setFile(Array.isArray(f) ? f[0] ?? null : f)} accept="image/*,application/pdf" maxSize={20 * 1024 * 1024}
-          isRequired description="Foto ou PDF do talão ou da confirmação no telemóvel." status={tried && !file ? { type: 'error', message: 'Junte o comprovativo para enviar.' } : undefined} />
+          isRequired description="Captura do ecrã, foto do talão ou PDF do recibo." status={tried && !file ? { type: 'error', message: 'Junte o comprovativo para enviar.' } : undefined} />
         <HStack gap={2} hAlign="end" wrap="wrap">
           <Button label="Fechar" onClick={onClose} />
           <Button label="Enviar comprovativo" variant="primary" isLoading={busy} onClick={send} />

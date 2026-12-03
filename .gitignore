@@ -6,3 +6,4 @@ dist-demo
 themes/woodji/*.png
 .netlify
 dist-netlify
+site

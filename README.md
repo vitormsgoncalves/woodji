@@ -11,10 +11,11 @@ Loja de orçamentos para móveis de madeira por medida. O cliente envia fotos, e
 - Trabalhos entregues (galeria pública gerida pela equipa)
 - Gestão: painel de vendas e pedidos, editor da folha de orçamento com desenho técnico gerado a partir das medidas, clientes, trabalhos, guia da marca e definições (IBAN, IVA, materiais e preços por m²)
 
-## Duas versões
+## Onde está
 
-- **Versão real**: corre como página publicada no Claude, que guarda os pedidos, os ficheiros e as fichas.
-- **Demonstração** (GitHub Pages): os dados são fictícios e ficam só no navegador de quem a abre. Quem abre entra também na gestão, para ver os dois lados.
+- **Loja**: https://vitormsgoncalves.github.io/woodji/ , ligada ao Supabase (tabelas `wj_`, ficheiros `wj-pedidos` e `wj-trabalhos`, entrada com Google ou link por email).
+- **Demonstração**: https://vitormsgoncalves.github.io/woodji/demo/ , com dados fictícios que ficam só no navegador.
+- Os administradores (tabela `wj_admins`) recebem emails de pedidos novos e mudanças de estado pela função `wj-notify` (Resend).
 
 ## Correr no computador
 
