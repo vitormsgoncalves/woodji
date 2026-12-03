@@ -5,3 +5,4 @@ dist-demo
 .DS_Store
 themes/woodji/*.png
 .netlify
+dist-netlify

@@ -1,1 +1,0 @@
-import{t as e}from"./Tooltip-D7Ndv_N5.js";import{t}from"./jsx-runtime-Bf270uCm.js";var n=t();function r({content:t,children:r}){return(0,n.jsx)(e,{content:t,placement:`above`,focusTrigger:`always`,children:r})}export{r as default};
