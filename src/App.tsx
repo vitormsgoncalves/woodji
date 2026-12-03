@@ -8,6 +8,7 @@ import { Center } from '@astryxdesign/core/Center';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { Logo } from './brand/Logo';
 import { useStore } from './lib/store';
+import { NeedsAccount } from './pages/Auth';
 import { IS_DEMO } from './lib/platform';
 import { resetDemo } from './lib/demo';
 import { useHash } from './ui';
@@ -42,6 +43,7 @@ const ADMIN = [
 
 function Notice() {
   const { load, p } = useStore();
+  if (useStore().mode === 'supabase') return load === 'slow' ? <Banner status="info" title="Os dados estão a demorar a chegar" description="Verifique a ligação à internet." collapsible={false} container="section" /> : null;
   if (IS_DEMO) return <Banner status="info" title="Versão de demonstração" description="Os dados são fictícios e ficam só neste navegador. Pode fazer pedidos e entrar na gestão da loja para ver os dois lados." collapsible={false} container="section" endContent={<Button label="Repor dados" size="sm" onClick={resetDemo} />} />;
   if (load === 'offline') return <Banner status="warning" title="Os pedidos não podem ser guardados aqui" description="Abra esta página com sessão iniciada no Claude e com acesso de Contribuidor para enviar pedidos e guardar a ficha." collapsible={false} container="section" />;
   if (load === 'slow') return <Banner status="info" title="Os dados estão a demorar a chegar" description="A ligação continua a tentar. O que vê pode estar desatualizado." collapsible={false} container="section" />;
@@ -51,7 +53,8 @@ function Notice() {
 
 export default function App() {
   const hash = useHash('inicio');
-  const { p, load } = useStore();
+  const st = useStore();
+  const { p, load } = st;
   const isAdminRoute = hash.startsWith('admin');
   const isAdmin = !!p?.isAdmin;
 
@@ -62,7 +65,7 @@ export default function App() {
       <AppShell
         sideNav={
           <SideNav aria-label="Gestão" header={<a href="#admin" aria-label="Painel Woodji" style={{ display: 'block', padding: 'var(--spacing-2)' }}><Logo size={30} /></a>}
-            footer={<Button label="Ver a loja" variant="ghost" href="#inicio" />}>
+            footer={<>{st.mode === 'supabase' && st.signedIn && <Button label="Sair" variant="ghost" onClick={() => st.signOut()} />}<Button label="Ver a loja" variant="ghost" href="#inicio" /></>}>
             <SideNavSection title="Gestão">
               {ADMIN.map((n) => <SideNavItem key={n.h} label={n.label} href={'#' + n.h} icon={n.icon as never} isSelected={section === n.h} />)}
             </SideNavSection>
@@ -71,7 +74,7 @@ export default function App() {
         contentPadding={6}
       >
         <Notice />
-        {!isAdmin ? (
+        {st.mode === 'supabase' && !st.signedIn ? <NeedsAccount title="Entrar na gestão da Woodji" description="Use a conta da equipa."><span /></NeedsAccount> : !isAdmin ? (
           <Banner status="error" title="Área reservada à equipa Woodji" description="Só o dono da loja e os editores podem gerir pedidos." collapsible={false} endContent={<Button label="Voltar à loja" href="#inicio" />} />
         ) : hash === 'admin' ? <Dashboard />
           : hash === 'admin-pedidos' ? <AdminOrders />
@@ -92,7 +95,12 @@ export default function App() {
       variant="wash"
       topNav={
         <TopNav label="Navegação principal" heading={<a href="#inicio" aria-label="Woodji, início" style={{ display: 'flex' }}><Logo size={32} /></a>}
-          endContent={isAdmin ? <Button label="Gestão da loja" variant="primary" href="#admin" /> : undefined}>
+          endContent={<>
+            {isAdmin && <Button label="Gestão da loja" variant="primary" href="#admin" />}
+            {st.mode === 'supabase' && (st.signedIn
+              ? <Button label="Sair" variant="ghost" onClick={() => st.signOut()} />
+              : <Button label="Entrar" variant="secondary" href="#pedidos" />)}
+          </>}>
           {PUBLIC.map((n) => <TopNavItem key={n.h} label={n.label} href={'#' + n.h} isSelected={page === n.h} />)}
         </TopNav>
       }
@@ -100,10 +108,10 @@ export default function App() {
     >
       <Notice />
       <VStack padding={0}>
-        {hash === 'pedir' ? <NewOrder />
-          : hash === 'pedidos' ? <MyOrders />
-          : hash.startsWith('pedido-') ? <OrderDetail key={hash} id={hash.slice(7)} />
-          : hash === 'ficha' ? <ProfilePage />
+        {hash === 'pedir' ? <NeedsAccount title="Crie a sua conta para pedir o orçamento" description="Com a conta recebe o orçamento, paga e vê o estado de cada pedido até à entrega. Leva poucos segundos."><NewOrder /></NeedsAccount>
+          : hash === 'pedidos' ? <NeedsAccount title="Entre para ver os seus pedidos" description="Use a mesma conta com que fez o pedido."><MyOrders /></NeedsAccount>
+          : hash.startsWith('pedido-') ? <NeedsAccount title="Entre para ver este pedido" description="Use a mesma conta com que fez o pedido."><OrderDetail key={hash} id={hash.slice(7)} /></NeedsAccount>
+          : hash === 'ficha' ? <NeedsAccount title="Entre para ver a sua ficha" description="A ficha guarda o contacto e a morada de entrega."><ProfilePage /></NeedsAccount>
           : hash === 'projetos' ? <ProjectsPage />
           : <Home />}
       </VStack>

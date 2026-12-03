@@ -22,7 +22,7 @@ import { Spinner } from '@astryxdesign/core/Spinner';
 import { Link } from '@astryxdesign/core/Link';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store';
-import { blobUrl } from '../lib/platform';
+import { blobUrl, useFileUrls } from '../lib/platform';
 import {
   DAY, SHAPES, STATUS, date, dateTime, kz, newQuote, suggestUnit, totals, uid,
   type Order, type Quote, type QuoteItem, type Shape, type Status,
@@ -43,6 +43,7 @@ export function QuoteEditor({ ref_ }: { ref_: string }) {
 }
 
 function Editor({ o }: { o: Order }) {
+  useFileUrls();
   const st = useStore();
   const toast = useToast();
   const s = st.settings;
@@ -85,14 +86,14 @@ function Editor({ o }: { o: Order }) {
 
   const saveDraft = () => run('draft', async () => {
     let quote = q;
-    if (drawingUpload) { quote = { ...q, drawingFile: await st.upload(drawingUpload) }; setQ(quote); setDrawingUpload(null); }
+    if (drawingUpload) { quote = { ...q, drawingFile: await st.upload(drawingUpload, { owner: o.uid }) }; setQ(quote); setDrawingUpload(null); }
     if (a.status === 'recebido') await st.setStatus(o, 'em_analise', 'Orçamento em preparação', { quote });
     else await st.patchAdmin(o.uid, o.id, { quote });
   }, 'Rascunho guardado. O cliente ainda não o vê.');
 
   const send = () => run('send', async () => {
     let quote: Quote = { ...q, issuedAt: Date.now() };
-    if (drawingUpload) { quote = { ...quote, drawingFile: await st.upload(drawingUpload) }; setDrawingUpload(null); }
+    if (drawingUpload) { quote = { ...quote, drawingFile: await st.upload(drawingUpload, { owner: o.uid }) }; setDrawingUpload(null); }
     setQ(quote);
     await st.setStatus(o, 'orcamentado', `Orçamento de ${kz(totals(quote, s).total)} enviado`, { quote });
   }, `Orçamento enviado a ${o.profile.name || 'cliente'}.`);
@@ -158,7 +159,7 @@ Responde só com JSON: {"items":[{"desc":"texto curto","shape":"movel|mesa|paine
 
       {o.payment && a.status === 'orcamentado' && (
         <Banner status="warning" title={`Comprovativo recebido a ${dateTime(o.payment.sentAt)}`} description={`${o.payment.method}. Confira o valor de ${kz(t.total)} no banco antes de confirmar.`} collapsible={false}
-          endContent={<HStack gap={2}>{o.payment.proof && <Button label="Abrir comprovativo" href={blobUrl(o.payment.proof.id)} target="_blank" />}<Button label="Confirmar pagamento" variant="primary" onClick={() => setConfirm('pay')} /></HStack>} />
+          endContent={<HStack gap={2}>{o.payment.proof && <Button label="Abrir comprovativo" href={blobUrl(o.payment.proof.id) || undefined} target="_blank" />}<Button label="Confirmar pagamento" variant="primary" onClick={() => setConfirm('pay')} /></HStack>} />
       )}
       {o.cancelledAt && <Banner status="error" title={`O cliente cancelou a ${dateTime(o.cancelledAt)}`} collapsible={false} />}
 
@@ -286,7 +287,7 @@ Responde só com JSON: {"items":[{"desc":"texto curto","shape":"movel|mesa|paine
         <Heading level={2}>Histórico</Heading>
         <List density="compact">
           {[...a.history].reverse().map((h, i) => <ListItem key={i} label={STATUS[h.status].label} description={h.note ? <Text color="secondary">{h.note}</Text> : undefined} endContent={<Text color="secondary" textWrap="nowrap">{dateTime(h.at)}</Text>} />)}
-          {o.payment && <ListItem label="Cliente enviou comprovativo" description={o.payment.proof ? <Link href={blobUrl(o.payment.proof.id)} target="_blank" label={o.payment.proof.name}>{o.payment.proof.name}</Link> : undefined} endContent={<Text color="secondary" textWrap="nowrap">{dateTime(o.payment.sentAt)}</Text>} />}
+          {o.payment && <ListItem label="Cliente enviou comprovativo" description={o.payment.proof ? <Link href={blobUrl(o.payment.proof.id) || undefined} target="_blank" label={o.payment.proof.name}>{o.payment.proof.name}</Link> : undefined} endContent={<Text color="secondary" textWrap="nowrap">{dateTime(o.payment.sentAt)}</Text>} />}
         </List>
       </VStack>
 

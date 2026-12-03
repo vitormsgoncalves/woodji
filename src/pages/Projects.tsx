@@ -9,7 +9,7 @@ import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useStore } from '../lib/store';
-import { blobUrl } from '../lib/platform';
+import { blobUrl, useFileUrls } from '../lib/platform';
 import { type Project } from '../lib/model';
 import { WoodGrain, speciesFor } from '../brand/Wood';
 
@@ -18,12 +18,13 @@ const when = (t: number) => { const d = new Date(t); return `${MES[d.getMonth()]
 
 export function ProjectCard({ p, onOpen }: { p: Project; onOpen: () => void }) {
   const { settings } = useStore();
+  useFileUrls();
   const mat = settings.materials.find((m) => m.id === p.material)?.name ?? '';
   const cover = p.photos.find((f) => f.type.startsWith('image/'));
   return (
     <button type="button" className="wj-project" onClick={onOpen} aria-label={`${p.title}, ver fotos e detalhes`}>
       <span className="wj-project-img">
-        {cover ? <img src={blobUrl(cover.id)} alt="" loading="lazy" width={480} height={360} /> : <WoodGrain species={speciesFor(p.material, mat)} seed={p.title.length} />}
+        {cover ? <img src={blobUrl(cover.id) || undefined} alt="" loading="lazy" width={480} height={360} /> : <WoodGrain species={speciesFor(p.material, mat)} seed={p.title.length} />}
         {!p.published && <span className="wj-draft">Rascunho</span>}
       </span>
       <span className="wj-project-txt">
@@ -36,6 +37,7 @@ export function ProjectCard({ p, onOpen }: { p: Project; onOpen: () => void }) {
 
 export function ProjectDialog({ p, onClose }: { p: Project; onClose: () => void }) {
   const { settings } = useStore();
+  useFileUrls();
   const imgs = p.photos.filter((f) => f.type.startsWith('image/'));
   const strip = useRef<HTMLSpanElement>(null);
   const move = (dir: number) => strip.current?.scrollBy({ left: dir * strip.current.clientWidth, behavior: 'smooth' });
@@ -47,7 +49,7 @@ export function ProjectDialog({ p, onClose }: { p: Project; onClose: () => void 
           <VStack gap={2}>
             <span className="wj-gallery" ref={strip} tabIndex={0} aria-label="Fotos do trabalho"
               onKeyDown={(e) => { if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1); }}>
-              {imgs.map((f, i) => <img key={f.id} src={blobUrl(f.id)} alt={`${p.title}, foto ${i + 1} de ${imgs.length}`} loading="lazy" />)}
+              {imgs.map((f, i) => <img key={f.id} src={blobUrl(f.id) || undefined} alt={`${p.title}, foto ${i + 1} de ${imgs.length}`} loading="lazy" />)}
             </span>
             {imgs.length > 1 && <HStack gap={2} hAlign="end"><Button size="sm" label="Foto anterior" onClick={() => move(-1)} /><Button size="sm" label="Foto seguinte" onClick={() => move(1)} /></HStack>}
           </VStack>

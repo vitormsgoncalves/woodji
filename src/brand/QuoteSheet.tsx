@@ -10,10 +10,11 @@ import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Logo } from './Logo';
 import { Drawing } from './Drawing';
 import { DAY, date, kz, totals, SHAPES, type Order, type Quote, type QuoteItem, type Settings } from '../lib/model';
-import { blobUrl } from '../lib/platform';
+import { blobUrl, useFileUrls } from '../lib/platform';
 
 /** A folha de orçamento, tal como o cliente a vê. */
 export function QuoteSheet({ o, q, s }: { o: Order; q: Quote; s: Settings }) {
+  useFileUrls();
   const [sel, setSel] = useState(q.items[0]?.id ?? '');
   const item = q.items.find((i) => i.id === sel) ?? q.items[0];
   const t = totals(q, s);
@@ -59,7 +60,7 @@ export function QuoteSheet({ o, q, s }: { o: Order; q: Quote; s: Settings }) {
           )}
         </HStack>
         {q.drawingFile
-          ? <img className="wj-img" style={{ aspectRatio: 'auto' }} src={blobUrl(q.drawingFile.id)} alt={'Desenho de ' + o.title} />
+          ? <img className="wj-img" style={{ aspectRatio: 'auto' }} src={blobUrl(q.drawingFile.id) || undefined} alt={'Desenho de ' + o.title} />
           : item && <Drawing w={item.w} h={item.h} d={item.d} shape={item.shape} title={item.desc} />}
       </VStack>
 

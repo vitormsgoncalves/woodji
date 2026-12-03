@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { connect, type Platform, type QuerySnap } from './platform';
+import { connect, IS_DEMO, type Platform, type QuerySnap } from './platform';
 import {
   defaultSettings, effectiveStatus, emptyProfile,
   type AdminOrder, type ClientOrder, type Order, type Profile, type Project, type Settings, type Status,
@@ -8,10 +8,18 @@ import type { FileRef } from './model';
 
 type Load = 'loading' | 'ready' | 'slow' | 'offline';
 
-interface ClientDoc { profile?: Profile; orders?: Record<string, ClientOrder> }
-interface QuoteDoc { orders?: Record<string, AdminOrder> }
+export interface ClientDoc { profile?: Profile; orders?: Record<string, ClientOrder> }
+export interface QuoteDoc { orders?: Record<string, AdminOrder> }
 
-interface Ctx {
+export type Provider = 'google' | 'apple';
+export interface Ctx {
+  mode: 'claude' | 'demo' | 'supabase';
+  signedIn: boolean;
+  authReady: boolean;
+  account: { email: string; name: string } | null;
+  signIn(provider: Provider): Promise<void>;
+  signInEmail(email: string): Promise<void>;
+  signOut(): Promise<void>;
   p: Platform | null;
   load: Load;
   settings: Settings;
@@ -29,13 +37,13 @@ interface Ctx {
   patchAdmin(uid: string, id: string, patch: Partial<AdminOrder>, prev?: AdminOrder): Promise<void>;
   setStatus(o: Order, s: Status, note?: string, extra?: Partial<AdminOrder>): Promise<void>;
   saveSettings(s: Settings): Promise<void>;
-  upload(f: File): Promise<FileRef>;
+  upload(f: File, opts?: { public?: boolean; owner?: string }): Promise<FileRef>;
 }
 
-const C = createContext<Ctx | null>(null);
+export const C = createContext<Ctx | null>(null);
 export const useStore = () => useContext(C)!;
 
-function join(uid: string, c: ClientDoc | undefined, q: QuoteDoc | undefined): Order[] {
+export function join(uid: string, c: ClientDoc | undefined, q: QuoteDoc | undefined): Order[] {
   const profile = { ...emptyProfile, ...(c?.profile ?? {}) };
   return Object.values(c?.orders ?? {}).map((o) => {
     const a: AdminOrder = q?.orders?.[o.id] ?? { status: 'recebido', history: [{ status: 'recebido', at: o.createdAt }] };
@@ -126,6 +134,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
 
     return {
+      mode: IS_DEMO ? 'demo' : 'claude',
+      signedIn: !!p?.uid,
+      authReady: true,
+      account: p?.uid ? { email: p.me.email ?? '', name: p.me.name ?? '' } : null,
+      signIn: async () => {}, signInEmail: async () => {}, signOut: async () => {},
       p, load, settings,
       profile: { ...emptyProfile, name: p?.me.name ?? '', email: p?.me.email ?? '', ...(mine?.profile ?? {}) },
       hasProfile: !!mine?.profile?.name,

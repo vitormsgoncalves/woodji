@@ -5,7 +5,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Link } from '@astryxdesign/core/Link';
 import { Grid } from '@astryxdesign/core/Grid';
 import { useEffect, useState } from 'react';
-import { blobUrl } from './lib/platform';
+import { blobUrl, useFileUrls } from './lib/platform';
 import { FLOW, STATUS, fileSize, type FileRef, type Status } from './lib/model';
 
 export function useHash(def: string) {
@@ -36,6 +36,7 @@ export function Track({ s }: { s: Status }) {
 }
 
 export function Files({ files }: { files: FileRef[] }) {
+  useFileUrls();
   if (!files.length) return <Text color="secondary">Sem ficheiros.</Text>;
   const imgs = files.filter((f) => f.type.startsWith('image/'));
   const docs = files.filter((f) => !f.type.startsWith('image/'));
@@ -44,15 +45,15 @@ export function Files({ files }: { files: FileRef[] }) {
       {imgs.length > 0 && (
         <Grid columns={{ minWidth: 120, max: 4 }} gap={2}>
           {imgs.map((f) => (
-            <a key={f.id} href={blobUrl(f.id)} target="_blank" rel="noreferrer" aria-label={'Abrir ' + f.name}>
-              <img className="wj-img" src={blobUrl(f.id)} alt={f.name} width={160} height={120} loading="lazy" />
+            <a key={f.id} href={blobUrl(f.id) || undefined} target="_blank" rel="noreferrer" aria-label={'Abrir ' + f.name}>
+              <img className="wj-img" src={blobUrl(f.id) || undefined} alt={f.name} width={160} height={120} loading="lazy" />
             </a>
           ))}
         </Grid>
       )}
       {docs.map((f) => (
         <HStack key={f.id} gap={2} align="center">
-          <Link href={blobUrl(f.id)} target="_blank" label={f.name}>{f.name}</Link>
+          <Link href={blobUrl(f.id) || undefined} target="_blank" label={f.name}>{f.name}</Link>
           <Text color="secondary" size="sm">{fileSize(f.size)}</Text>
         </HStack>
       ))}

@@ -17,7 +17,7 @@ import { Thumbnail } from '@astryxdesign/core/Thumbnail';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store';
-import { blobUrl } from '../lib/platform';
+import { blobUrl, useFileUrls } from '../lib/platform';
 import { CATEGORIES, uid, type FileRef, type Order, type Project } from '../lib/model';
 import { ProjectCard } from '../pages/Projects';
 
@@ -53,6 +53,7 @@ export function AdminProjects() {
 }
 
 export function ProjectEditor({ initial, onClose }: { initial: Project; onClose: () => void }) {
+  useFileUrls();
   const st = useStore();
   const toast = useToast();
   const [p, setP] = useState<Project>(initial);
@@ -73,7 +74,7 @@ export function ProjectEditor({ initial, onClose }: { initial: Project; onClose:
     try {
       const added: FileRef[] = [];
       if (files.length) setProg({ d: 0, t: files.length });
-      for (const f of files) { added.push(await st.upload(f)); setProg((x) => x && { ...x, d: x.d + 1 }); }
+      for (const f of files) { added.push(await st.upload(f, { public: true })); setProg((x) => x && { ...x, d: x.d + 1 }); }
       await st.saveProject({ ...p, title: p.title.trim(), photos: [...p.photos, ...added] });
       toast({ body: p.published ? `"${p.title}" publicado na página inicial.` : `"${p.title}" guardado como rascunho.` });
       onClose();
@@ -107,7 +108,7 @@ export function ProjectEditor({ initial, onClose }: { initial: Project; onClose:
           <VStack gap={1}>
             <Text weight="semibold">Fotos ({p.photos.length}). A primeira é a capa.</Text>
             <HStack gap={2} wrap="wrap">
-              {p.photos.map((f, i) => <Thumbnail key={f.id} src={blobUrl(f.id)} alt={f.name} label={f.name} showRemoveOn="always"
+              {p.photos.map((f, i) => <Thumbnail key={f.id} src={blobUrl(f.id) || undefined} alt={f.name} label={f.name} showRemoveOn="always"
                 onRemove={() => set('photos')(p.photos.filter((x) => x.id !== f.id))} onClick={i > 0 ? () => set('photos')([f, ...p.photos.filter((x) => x.id !== f.id)]) : undefined} />)}
             </HStack>
             {p.photos.length > 1 && <Text color="secondary" size="sm">Clique numa foto para a pôr como capa.</Text>}

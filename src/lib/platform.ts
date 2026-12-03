@@ -66,4 +66,30 @@ export function connect(): Promise<Platform> {
 }
 
 import { demoFiles } from './demo';
-export const blobUrl = (id: string) => demoFiles.get(id) ?? '/_blob/' + encodeURIComponent(id);
+import { useEffect, useState } from 'react';
+
+// Endereços dos ficheiros. No Claude e na demo são imediatos; no Supabase os
+// ficheiros privados precisam de um link assinado, pedido uma vez e guardado.
+const urlCache = new Map<string, string>();
+const pending = new Set<string>();
+const urlSubs = new Set<() => void>();
+let resolver: ((id: string) => Promise<string>) | null = null;
+export function setUrlResolver(r: (id: string) => Promise<string>) { resolver = r; }
+
+export function blobUrl(id: string): string {
+  const d = demoFiles.get(id);
+  if (d) return d;
+  if (!resolver) return '/_blob/' + encodeURIComponent(id);
+  const c = urlCache.get(id);
+  if (c) return c;
+  if (!pending.has(id)) {
+    pending.add(id);
+    resolver(id).then((u) => { urlCache.set(id, u); urlSubs.forEach((f) => f()); }).catch(() => pending.delete(id));
+  }
+  return '';
+}
+/** Volta a desenhar o componente quando chega um link de ficheiro. */
+export function useFileUrls() {
+  const [, bump] = useState(0);
+  useEffect(() => { const f = () => bump((x) => x + 1); urlSubs.add(f); return () => { urlSubs.delete(f); }; }, []);
+}

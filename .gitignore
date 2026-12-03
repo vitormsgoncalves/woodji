@@ -4,3 +4,4 @@ dist-demo
 *.local
 .DS_Store
 themes/woodji/*.png
+.netlify

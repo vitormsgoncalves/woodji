@@ -11,13 +11,18 @@ import { InternationalizationProvider } from '@astryxdesign/core/i18n';
 import ptPT from '@astryxdesign/core/locales/pt-PT.generated.js';
 import { StoreProvider } from './lib/store';
 
+// Com VITE_SUPABASE_URL definido (Netlify), a loja usa o Supabase; sem ele, usa o Claude ou a demo.
+const Provider = import.meta.env.VITE_SUPABASE_URL
+  ? (await import('./lib/supabase-store')).SupabaseStoreProvider
+  : StoreProvider;
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <InternationalizationProvider locale="pt-PT" messages={{ 'pt-PT': ptPT }}>
     <Theme theme={themes[defaultThemeSlug]}>
-      <StoreProvider>
+      <Provider>
         <App />
-      </StoreProvider>
+      </Provider>
       <ToastViewport position="bottomEnd" />
     </Theme>
     </InternationalizationProvider>
