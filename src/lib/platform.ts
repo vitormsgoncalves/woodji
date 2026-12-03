@@ -1,0 +1,69 @@
+// Ligação às capacidades da página publicada (db, user, assets, sample).
+// Cada uma pode faltar: a interface degrada em vez de partir.
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export type Unsub = () => void;
+export interface DocSnap { id: string; exists: boolean; data(): any; metadata: { fromCache: boolean } }
+export interface QuerySnap { docs: DocSnap[]; metadata: { fromCache: boolean } }
+export interface DocRef {
+  get(): Promise<DocSnap>;
+  set(d: Record<string, unknown>): Promise<void>;
+  update(d: Record<string, unknown>): Promise<void>;
+  delete(): Promise<void>;
+  onSnapshot(n: (s: DocSnap) => void, e?: (err: any) => void): Unsub;
+}
+export interface ColRef { onSnapshot(n: (s: QuerySnap) => void, e?: (err: any) => void): Unsub }
+export interface DB { doc(p: string): DocRef; collection(p: string): ColRef }
+export interface UserCap {
+  id(): Promise<string | null>;
+  me(): Promise<{ name?: string; email?: string }>;
+  canEdit(): Promise<boolean>;
+  isOwner(): Promise<boolean>;
+}
+export interface Assets { upload(b: Blob): Promise<{ id: string; url: string; sizeBytes: number; contentType: string }> }
+export type Sample = ((input: string, opts?: any) => Promise<{ text: string }>) & {
+  json?: (input: string, opts?: any) => Promise<any>;
+  limits?: () => Promise<{ images?: boolean }>;
+};
+
+declare global { interface Window { claude?: { use(name: string): Promise<any> } } }
+
+async function use<T>(name: string): Promise<T | null> {
+  // window.claude aparece depois do primeiro ciclo; espera até 10 s.
+  for (let i = 0; i < 50 && !window.claude; i++) await new Promise((r) => setTimeout(r, 200));
+  if (!window.claude) return null;
+  try { return (await window.claude.use(name)) as T | null; } catch { return null; }
+}
+
+export interface Platform {
+  db: DB | null;
+  user: UserCap | null;
+  assets: Assets | null;
+  sample: Sample | null;
+  uid: string | null;
+  isAdmin: boolean;
+  me: { name?: string; email?: string };
+}
+
+let cached: Promise<Platform> | null = null;
+export const IS_DEMO = import.meta.env.VITE_DEMO === '1';
+export function connect(): Promise<Platform> {
+  if (cached) return cached;
+  if (IS_DEMO) { cached = import('./demo').then((m) => m.demoPlatform()); return cached; }
+  cached = (async () => {
+    const [db, user, assets, sample] = await Promise.all([
+      use<DB>('db'), use<UserCap>('user'), use<Assets>('assets'), use<Sample>('sample'),
+    ]);
+    let uid: string | null = null, isAdmin = false, me = {};
+    if (user) {
+      try { uid = await user.id(); } catch { /* sem id */ }
+      try { isAdmin = (await user.canEdit()) ?? false; } catch { /* não é admin */ }
+      try { me = (await user.me()) ?? {}; } catch { /* sem perfil */ }
+    }
+    return { db, user, assets, sample, uid, isAdmin, me };
+  })();
+  return cached;
+}
+
+import { demoFiles } from './demo';
+export const blobUrl = (id: string) => demoFiles.get(id) ?? '/_blob/' + encodeURIComponent(id);
