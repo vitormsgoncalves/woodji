@@ -101,7 +101,7 @@ export default function App() {
               ? <Button label="Sair" variant="ghost" onClick={() => st.signOut()} />
               : <Button label="Entrar" variant="secondary" href="#pedidos" />)}
           </>}>
-          {PUBLIC.map((n) => <TopNavItem key={n.h} label={n.label} href={'#' + n.h} isSelected={page === n.h} />)}
+          {PUBLIC.filter((n) => n.h !== 'ficha' || st.signedIn).map((n) => <TopNavItem key={n.h} label={n.label} href={'#' + n.h} isSelected={page === n.h} />)}
         </TopNav>
       }
       contentPadding={0}

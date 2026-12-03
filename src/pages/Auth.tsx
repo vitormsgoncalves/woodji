@@ -10,11 +10,16 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Divider } from '@astryxdesign/core/Divider';
 import { useStore, type Provider } from '../lib/store';
 
-/** Entrada ou registo com Google, Apple ou link por email. A conta cria-se na primeira entrada. */
+/** Entrada ou registo com Google ou link por email. A conta cria-se na primeira entrada. */
 export function AuthCard({ title, description }: { title: string; description: string }) {
   const st = useStore();
   const [busy, setBusy] = useState<'' | Provider | 'email'>('');
-  const [error, setError] = useState('');
+  // Se o regresso do Google trouxer um erro, mostra-o em vez de ficar parado.
+  const [error, setError] = useState(() => {
+    const q = new URLSearchParams(location.search + '&' + location.hash.replace(/^#/, ''));
+    const msg = q.get('error_description');
+    return msg ? `A entrada com Google não terminou: ${msg.replace(/\+/g, ' ')}. Tente de novo.` : '';
+  });
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState('');
 
@@ -40,7 +45,6 @@ export function AuthCard({ title, description }: { title: string; description: s
         </VStack>
         <VStack gap={2}>
           <Button label="Continuar com Google" size="lg" width="100%" onClick={() => go('google')} isLoading={busy === 'google'} isDisabled={!!busy && busy !== 'google'} />
-          <Button label="Continuar com Apple" size="lg" width="100%" onClick={() => go('apple')} isLoading={busy === 'apple'} isDisabled={!!busy && busy !== 'apple'} />
         </VStack>
         <HStack gap={2} vAlign="center"><Divider /><Text color="secondary" textWrap="nowrap">ou com o email</Text><Divider /></HStack>
         {sent ? (
