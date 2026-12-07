@@ -82,7 +82,7 @@ export function ProjectsPage() {
     <VStack gap={5} paddingBlock={6} paddingInline={4} maxWidth={1240} width="100%" style={{ marginInline: 'auto' }}>
       <VStack gap={1}>
         <Heading level={1}>Trabalhos entregues</Heading>
-        <Text color="secondary">Peças que saíram da oficina e já estão em casa dos clientes.</Text>
+        <Text color="secondary">Peças que saíram da nossa oficina para casas, empresas e espaços públicos.</Text>
       </VStack>
       {projects.length === 0 ? (
         <EmptyState title="Ainda não há trabalhos publicados" description={p?.isAdmin ? 'Publique um pedido entregue ou adicione um trabalho em Gestão, Projetos.' : 'Volte em breve, ou envie já a sua ideia.'}
