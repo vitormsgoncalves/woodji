@@ -39,13 +39,21 @@ export interface HistoryEntry { status: Status; at: number; note?: string }
 /** O que a empresa escreve (quotes/<uid>.orders[id]). Só o admin escreve. */
 export interface AdminOrder { status: Status; quote?: Quote; history: HistoryEntry[]; deliveryDate?: number; paidAt?: number; paidAmount?: number }
 
-export interface Material { id: string; name: string; m2: number }
+/** Material da oficina. A parte visual aparece na página inicial ("Escolha a madeira"). */
+export interface Material {
+  id: string; name: string; m2: number;
+  /** Textura: uma das madeiras desenhadas, 'cores' (duas cores próprias) ou 'foto' (fotografia carregada). */
+  texture?: string; light?: string; dark?: string; photo?: FileRef;
+  note?: string; showHome?: boolean;
+}
 export interface Settings {
   company: string; phone: string; email: string; address: string;
   bank: string; iban: string; holder: string; express: string;
   /** Métodos que o cliente vê ao pagar. visaLink: link de pagamento por cartão do banco ou do prestador. */
   payExpress: boolean; payVisa: boolean; payTransfer: boolean; visaLink: string;
   laborPct: number; vatPct: number; leadDays: number; materials: Material[];
+  /** Texturas da abertura e da faixa final da página inicial; títulos da secção de madeiras. */
+  heroWood: string; ctaWood: string; woodsTitle: string; woodsText: string;
 }
 
 export const defaultSettings: Settings = {
@@ -53,6 +61,7 @@ export const defaultSettings: Settings = {
   bank: '', iban: '', holder: 'Woodji', express: '',
   payExpress: true, payVisa: true, payTransfer: true, visaLink: '',
   laborPct: 60, vatPct: 14, leadDays: 21,
+  heroWood: 'wenge', ctaWood: 'mukwa', woodsTitle: 'Escolha a madeira', woodsText: 'Cada orçamento diz qual foi usada e porquê. Estas são as que temos na oficina.',
   materials: [
     { id: 'mdf18', name: 'MDF 18 mm', m2: 9500 },
     { id: 'mdfh', name: 'MDF hidrófugo 18 mm', m2: 13500 },

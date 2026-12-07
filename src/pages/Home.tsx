@@ -5,7 +5,7 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { useStore } from '../lib/store';
-import { WoodGrain, SPECIES, speciesFor } from '../brand/Wood';
+import { Plank, Backdrop } from '../brand/Plank';
 import { LogSlice, PieceStage } from '../brand/Story';
 import { ProjectCard, ProjectDialog } from './Projects';
 import type { Project } from '../lib/model';
@@ -35,12 +35,12 @@ export function Home() {
 
   const scrollStrip = (dir: number) => strip.current?.scrollBy({ left: dir * strip.current.clientWidth * 0.8, behavior: 'smooth' });
   const shown = projects.slice(0, 8);
-  const woods = settings.materials.map((m) => ({ ...m, sp: speciesFor(m.id, m.name) }));
+  const woods = settings.materials.filter((m) => m.showHome !== false);
 
   return (
     <div className="wj-home">
       <section className="wj-h2" aria-labelledby="hero-t">
-        <WoodGrain species="wenge" seed={11} className="wj-h2-bg" />
+        <Backdrop texture={settings.heroWood} seed={11} className="wj-h2-bg" />
         <span className="wj-h2-shade" aria-hidden="true" />
         <span className="wj-wrap wj-h2-in">
           <span className="wj-h2-txt">
@@ -79,19 +79,11 @@ export function Home() {
       <section className="wj-woods" aria-labelledby="woods-t">
         <span className="wj-wrap">
           <VStack gap={2} className="wj-reveal">
-            <h2 id="woods-t" className="wj-kicker">Escolha a madeira</h2>
-            <Text size="lg" color="secondary">Cada orçamento diz qual foi usada e porquê. Estas são as que temos na oficina.</Text>
+            <h2 id="woods-t" className="wj-kicker">{settings.woodsTitle}</h2>
+            <Text size="lg" color="secondary">{settings.woodsText}</Text>
           </VStack>
           <span className="wj-planks">
-            {woods.map((m, i) => (
-              <article key={m.id} className="wj-plank wj-reveal" style={{ ['--i' as string]: i }}>
-                <WoodGrain species={m.sp} seed={i + 2} />
-                <span className="wj-plank-txt" data-light={['pinho', 'mdf', 'contra', 'kambala'].includes(m.sp) ? '1' : undefined}>
-                  <strong>{m.name}</strong>
-                  <span>{SPECIES[m.sp].note}</span>
-                </span>
-              </article>
-            ))}
+            {woods.map((m, i) => <Plank key={m.id} m={m} i={i} className="wj-reveal" />)}
           </span>
         </span>
       </section>
@@ -117,7 +109,7 @@ export function Home() {
       )}
 
       <section className="wj-cta" aria-labelledby="cta-t">
-        <WoodGrain species="mukwa" seed={5} className="wj-h2-bg" />
+        <Backdrop texture={settings.ctaWood} seed={5} className="wj-h2-bg" />
         <span className="wj-h2-shade" aria-hidden="true" />
         <span className="wj-wrap wj-cta-in wj-reveal">
           <h2 id="cta-t">Tem a ideia? Nós temos a madeira.</h2>

@@ -23,6 +23,7 @@ import { QuoteEditor } from './admin/QuoteEditor';
 import { Clients } from './admin/Clients';
 import { SettingsPage } from './admin/Settings';
 import { AdminProjects } from './admin/Projects';
+import { WoodsPage } from './admin/Woods';
 import { ProjectsPage } from './pages/Projects';
 
 const BellIcon = () => (
@@ -40,6 +41,7 @@ const ADMIN = [
   { h: 'admin', label: 'Painel', icon: 'home' },
   { h: 'admin-pedidos', label: 'Pedidos', icon: 'document' },
   { h: 'admin-clientes', label: 'Clientes', icon: 'users' },
+  { h: 'admin-madeiras', label: 'Madeiras e página inicial', icon: 'image' },
   { h: 'admin-projetos', label: 'Trabalhos entregues', icon: 'image' },
   { h: 'admin-marca', label: 'Guia da marca', icon: 'star' },
   { h: 'admin-definicoes', label: 'Definições', icon: 'settings' },
@@ -86,6 +88,7 @@ export default function App() {
           : hash === 'admin-clientes' ? <Clients />
           : hash === 'admin-definicoes' ? <SettingsPage />
           : hash === 'admin-projetos' ? <AdminProjects />
+          : hash === 'admin-madeiras' ? <WoodsPage />
           : hash === 'admin-marca' ? <Brand />
           : <Dashboard />}
       </AppShell>

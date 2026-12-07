@@ -9,9 +9,10 @@ import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { Button } from '@astryxdesign/core/Button';
 import { Divider } from '@astryxdesign/core/Divider';
 import { Switch } from '@astryxdesign/core/Switch';
+import { Card } from '@astryxdesign/core/Card';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store';
-import { uid, type Settings } from '../lib/model';
+import { type Settings } from '../lib/model';
 
 export function SettingsPage() {
   const st = useStore();
@@ -24,7 +25,6 @@ export function SettingsPage() {
   const set = <K extends keyof Settings>(k: K) => (v: Settings[K]) => setF((x) => ({ ...x, [k]: v }));
 
   async function save() {
-    if (f.materials.some((m) => !m.name.trim())) { toast({ type: 'error', body: 'Dê nome a todos os materiais antes de guardar.' }); return; }
     setBusy(true);
     try { await st.saveSettings(f); toast({ body: 'Definições guardadas. Os novos orçamentos usam estes valores.' }); }
     catch (e) { toast({ type: 'error', body: e instanceof Error ? e.message : 'Não foi possível guardar.' }); }
@@ -75,18 +75,12 @@ export function SettingsPage() {
         <NumberInput label="Prazo habitual" units="dias" value={f.leadDays} onChange={set('leadDays')} min={1} isIntegerOnly />
       </Grid>
 
-      <VStack gap={2}>
-        <Heading level={3}>Materiais</Heading>
-        <Text color="secondary">Preço por m² de chapa ou madeira, já com a sua margem.</Text>
-        {f.materials.map((m, i) => (
-          <HStack key={m.id} gap={2} vAlign="end" wrap="wrap">
-            <span style={{ flex: '2 1 220px' }}><TextInput label={`Material ${i + 1}`} value={m.name} onChange={(v) => set('materials')(f.materials.map((x) => (x.id === m.id ? { ...x, name: v } : x)))} /></span>
-            <span style={{ flex: '1 1 160px' }}><NumberInput label="Preço por m²" units="Kz" value={m.m2} onChange={(v) => set('materials')(f.materials.map((x) => (x.id === m.id ? { ...x, m2: v } : x)))} min={0} step={500} /></span>
-            <Button variant="ghost" label={`Remover ${m.name || 'material'}`} onClick={() => set('materials')(f.materials.filter((x) => x.id !== m.id))} isDisabled={f.materials.length < 2} />
-          </HStack>
-        ))}
-        <HStack><Button label="Adicionar material" onClick={() => set('materials')([...f.materials, { id: uid(), name: '', m2: 0 }])} /></HStack>
-      </VStack>
+      <Card padding={4} variant="muted">
+        <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
+          <Text>Os materiais, os preços por m² e as texturas da página inicial estão em Madeiras e página inicial.</Text>
+          <Button label="Abrir madeiras" href="#admin-madeiras" />
+        </HStack>
+      </Card>
 
       <HStack gap={2}>
         <Button label="Guardar definições" variant="primary" onClick={save} isLoading={busy} isDisabled={!dirty} />

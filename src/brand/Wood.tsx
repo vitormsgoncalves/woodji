@@ -25,9 +25,9 @@ export function speciesFor(materialId: string, name = ''): Species {
 }
 
 /** Preenche o contentor com veio de madeira. `seed` muda o desenho do veio. */
-export function WoodGrain({ species = 'mukwa', seed = 3, className, rings = false }: { species?: Species; seed?: number; className?: string; rings?: boolean }) {
+export function WoodGrain({ species = 'mukwa', seed = 3, className, rings = false, colors }: { species?: Species; seed?: number; className?: string; rings?: boolean; colors?: { light: string; dark: string } }) {
   const id = useId().replace(/:/g, '');
-  const c = SPECIES[species];
+  const c = colors ?? SPECIES[species];
   return (
     <svg className={'wj-wood ' + (className ?? '')} aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 800 400">
       <defs>
