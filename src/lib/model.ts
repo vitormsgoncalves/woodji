@@ -4,18 +4,26 @@ export interface FileRef { id: string; name: string; type: string; size: number 
 export interface Dims { w: number; h: number; d: number } // centímetros
 export type Shape = 'movel' | 'mesa' | 'painel' | 'prateleira';
 
+export interface Address { id: string; label: string; line: string; city: string; notes: string; isDefault: boolean }
+export interface Prefs { emailStatus: boolean }
 export interface Profile {
   name: string; phone: string; email: string; nif: string;
   address: string; city: string; company: string; notes: string;
+  addresses: Address[]; prefs: Prefs; deleteRequestedAt?: string | null;
 }
-export const emptyProfile: Profile = { name: '', phone: '', email: '', nif: '', address: '', city: 'Luanda', company: '', notes: '' };
+export const emptyProfile: Profile = { name: '', phone: '', email: '', nif: '', address: '', city: 'Luanda', company: '', notes: '', addresses: [], prefs: { emailStatus: true } };
+
+/** Notificação na plataforma (sino). */
+export interface Notif { id: number; orderId: string | null; kind: string; title: string; body: string; readAt: string | null; createdAt: string }
+/** Transação Multicaixa Express. */
+export interface ExpressTx { id: string; orderId: string; amount: number; mobile: string; status: 'pending' | 'accepted' | 'rejected'; reason: string | null; createdAt: string }
 
 /** O que o cliente escreve (clients/<uid>.orders[id]). */
 export interface ClientOrder {
   id: string; code: string; title: string; description: string; category: string;
   dims?: Dims; budget?: number; deadline?: string; files: FileRef[]; createdAt: number;
   acceptedAt?: number;
-  payment?: { method: string; reference: string; proof?: FileRef; sentAt: number };
+  payment?: { method: string; reference: string; proof?: FileRef; sentAt: number; tx?: string; automatic?: boolean };
   cancelledAt?: number;
 }
 

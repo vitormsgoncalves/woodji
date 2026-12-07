@@ -11,6 +11,7 @@ import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Avatar } from '@astryxdesign/core/Avatar';
+import { Badge } from '@astryxdesign/core/Badge';
 import { useStore } from '../lib/store';
 import { date, kz, totals, type Order, type Profile } from '../lib/model';
 import { StatusBadge } from '../ui';
@@ -40,7 +41,7 @@ export function Clients() {
       </HStack>
       <span className="wj-scroll">
         <Table<Row> data={rows} idKey="uid" hasHover columns={[
-          { key: 'name', header: 'Cliente', renderCell: (r) => <HStack gap={2} vAlign="center"><Avatar name={r.profile.name || '?'} size="sm" tooltip={false} /><Button variant="ghost" size="sm" label={r.profile.name || 'Sem nome'} onClick={() => setSel(r)} /></HStack> },
+          { key: 'name', header: 'Cliente', renderCell: (r) => <HStack gap={2} vAlign="center"><Avatar name={r.profile.name || '?'} size="sm" tooltip={false} /><Button variant="ghost" size="sm" label={r.profile.name || 'Sem nome'} onClick={() => setSel(r)} />{r.profile.deleteRequestedAt && <Badge variant="error" label="Pediu eliminação" />}</HStack> },
           { key: 'phone', header: 'Telefone', renderCell: (r) => <Text textWrap="nowrap">{r.profile.phone || '—'}</Text> },
           { key: 'city', header: 'Cidade', renderCell: (r) => r.profile.city || '—' },
           { key: 'orders', header: 'Pedidos', align: 'end', renderCell: (r) => <Text hasTabularNumbers>{r.orders.length}{r.open ? ` (${r.open} em curso)` : ''}</Text> },
@@ -61,6 +62,7 @@ export function Clients() {
               <MetadataListItem label="Total pago">{kz(sel.spent)}</MetadataListItem>
             </MetadataList>
             {sel.profile.notes && <Text>{sel.profile.notes}</Text>}
+            {sel.profile.addresses.length > 0 && <VStack gap={0.5}><Text weight="semibold">Moradas</Text>{sel.profile.addresses.map((a) => <Text key={a.id}>{a.label ? a.label + ': ' : ''}{a.line}, {a.city}{a.isDefault ? ' (predefinida)' : ''}</Text>)}</VStack>}
             <Heading level={3}>Pedidos</Heading>
             <List hasDividers density="compact">
               {sel.orders.map((o) => <ListItem key={o.id} href={'#admin-pedido-' + o.id} label={o.title} description={<Text color="secondary">{o.code}, {date(o.createdAt)}</Text>} endContent={<StatusBadge s={o.admin.status} />} />)}

@@ -14,7 +14,7 @@ import { useStore } from '../lib/store';
 import { kz, totals, type Profile } from '../lib/model';
 import { Stat } from '../ui';
 
-export function ProfilePage() {
+export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
   const st = useStore();
   const toast = useToast();
   const [f, setF] = useState<Profile>(st.profile);
@@ -47,7 +47,8 @@ export function ProfilePage() {
 
   return (
     <form onSubmit={save} noValidate style={{ display: "contents" }}>
-    <VStack gap={6} paddingBlock={6} paddingInline={4} maxWidth={820} width="100%" style={{ marginInline: 'auto' }}>
+    <VStack gap={6} paddingBlock={embedded ? 0 : 6} paddingInline={embedded ? 0 : 4} maxWidth={820} width="100%" style={{ marginInline: embedded ? undefined : 'auto' }}>
+      {!embedded && <>
       <HStack gap={4} vAlign="center" wrap="wrap">
         <Avatar name={f.name || 'Cliente'} size="lg" tooltip={false} />
         <VStack gap={0.5}>
@@ -62,6 +63,7 @@ export function ProfilePage() {
         <Stat label="Total pago" value={kz(spent)} />
       </Grid>
       <Divider />
+      </>}
 
       <Heading level={2}>Contacto</Heading>
       <Grid columns={{ minWidth: 240, max: 2 }} gap={3}>
@@ -72,12 +74,14 @@ export function ProfilePage() {
         <TextInput label="NIF" value={f.nif} onChange={set('nif')} isOptional description="Para a fatura sair em seu nome ou da empresa." />
       </Grid>
 
+      {!embedded && <>
       <Heading level={2}>Morada de entrega</Heading>
       <Grid columns={{ minWidth: 240, max: 2 }} gap={3}>
         <TextInput label="Rua, número, bairro" value={f.address} onChange={set('address')} autoComplete="street-address" isOptional />
         <TextInput label="Cidade" value={f.city} onChange={set('city')} autoComplete="address-level2" isOptional />
       </Grid>
       <TextArea label="Indicações para a entrega" value={f.notes} onChange={set('notes')} rows={3} isOptional placeholder="Prédio sem elevador, 3.º andar. Portão azul." />
+      </>}
 
       <HStack gap={2} wrap="wrap">
         <Button type="submit" label="Guardar ficha" variant="primary" isLoading={busy} isDisabled={!dirty && !tried} />

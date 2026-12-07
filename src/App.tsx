@@ -16,7 +16,7 @@ import { Home } from './pages/Home';
 import { Brand } from './pages/Brand';
 import { NewOrder } from './pages/NewOrder';
 import { MyOrders, OrderDetail } from './pages/MyOrders';
-import { ProfilePage } from './pages/Profile';
+import { Account } from './pages/Account';
 import { Dashboard } from './admin/Dashboard';
 import { AdminOrders } from './admin/Orders';
 import { QuoteEditor } from './admin/QuoteEditor';
@@ -25,12 +25,16 @@ import { SettingsPage } from './admin/Settings';
 import { AdminProjects } from './admin/Projects';
 import { ProjectsPage } from './pages/Projects';
 
+const BellIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+);
+
 const PUBLIC = [
   { h: 'inicio', label: 'Início' },
   { h: 'projetos', label: 'Trabalhos' },
   { h: 'pedir', label: 'Pedir orçamento' },
   { h: 'pedidos', label: 'Os meus pedidos' },
-  { h: 'ficha', label: 'Ficha de cliente' },
+  { h: 'conta', label: 'A minha conta' },
 ];
 const ADMIN = [
   { h: 'admin', label: 'Painel', icon: 'home' },
@@ -88,7 +92,8 @@ export default function App() {
     );
   }
 
-  const page = hash.startsWith('pedido-') ? 'pedidos' : hash;
+  const page = hash.startsWith('pedido-') ? 'pedidos' : hash.startsWith('conta') || hash === 'ficha' ? 'conta' : hash;
+  const unread = st.notifications.filter((n) => !n.readAt).length;
   return (
     <AppShell
       height="auto"
@@ -97,11 +102,12 @@ export default function App() {
         <TopNav label="Navegação principal" heading={<a href="#inicio" aria-label="Woodji, início" style={{ display: 'flex' }}><Logo size={32} /></a>}
           endContent={<>
             {isAdmin && <Button label="Gestão da loja" variant="primary" href="#admin" />}
+            {st.signedIn && st.mode === 'supabase' && <Button label={unread ? `Notificações (${unread})` : 'Notificações'} variant={unread ? 'secondary' : 'ghost'} href="#conta-notificacoes" icon={<BellIcon />} isIconOnly={!unread} />}
             {st.mode === 'supabase' && (st.signedIn
               ? <Button label="Sair" variant="ghost" onClick={() => st.signOut()} />
               : <Button label="Entrar" variant="secondary" href="#pedidos" />)}
           </>}>
-          {PUBLIC.filter((n) => n.h !== 'ficha' || st.signedIn).map((n) => <TopNavItem key={n.h} label={n.label} href={'#' + n.h} isSelected={page === n.h} />)}
+          {PUBLIC.filter((n) => n.h !== 'conta' || st.signedIn).map((n) => <TopNavItem key={n.h} label={n.label} href={'#' + n.h} isSelected={page === n.h} />)}
         </TopNav>
       }
       contentPadding={0}
@@ -111,7 +117,7 @@ export default function App() {
         {hash === 'pedir' ? <NeedsAccount title="Crie a sua conta para pedir o orçamento" description="Com a conta recebe o orçamento, paga e vê o estado de cada pedido até à entrega. Leva poucos segundos."><NewOrder /></NeedsAccount>
           : hash === 'pedidos' ? <NeedsAccount title="Entre para ver os seus pedidos" description="Use a mesma conta com que fez o pedido."><MyOrders /></NeedsAccount>
           : hash.startsWith('pedido-') ? <NeedsAccount title="Entre para ver este pedido" description="Use a mesma conta com que fez o pedido."><OrderDetail key={hash} id={hash.slice(7)} /></NeedsAccount>
-          : hash === 'ficha' ? <NeedsAccount title="Entre para ver a sua ficha" description="A ficha guarda o contacto e a morada de entrega."><ProfilePage /></NeedsAccount>
+          : hash === 'ficha' || hash.startsWith('conta') ? <NeedsAccount title="Entre na sua conta" description="Veja os seus pedidos, orçamentos, pagamentos e moradas."><Account section={hash === 'ficha' ? 'dados' : hash.replace(/^conta-?/, '')} /></NeedsAccount>
           : hash === 'projetos' ? <ProjectsPage />
           : <Home />}
       </VStack>

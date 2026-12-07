@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { connect, IS_DEMO, type Platform, type QuerySnap } from './platform';
 import {
   defaultSettings, effectiveStatus, emptyProfile,
-  type AdminOrder, type ClientOrder, type Order, type Profile, type Project, type Settings, type Status,
+  type AdminOrder, type ClientOrder, type ExpressTx, type Notif, type Order, type Profile, type Project, type Settings, type Status,
 } from './model';
 import type { FileRef } from './model';
 
@@ -29,6 +29,13 @@ export interface Ctx {
   allOrders: Order[];
   clients: { uid: string; profile: Profile; orders: Order[] }[];
   projects: Project[];
+  notifications: Notif[];
+  payments: ExpressTx[];
+  expressEnabled: boolean;
+  markRead(ids: number[] | 'all'): Promise<void>;
+  payExpress(orderId: string, mobile: string): Promise<{ id: string; amount: number }>;
+  payStatus(id: string): Promise<{ status: string; reason?: string | null }>;
+  signOutEverywhere(): Promise<void>;
   saveProject(p: Project): Promise<void>;
   deleteProject(id: string): Promise<void>;
   saveProfile(pr: Profile): Promise<void>;
@@ -138,7 +145,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       signedIn: !!p?.uid,
       authReady: true,
       account: p?.uid ? { email: p.me.email ?? '', name: p.me.name ?? '' } : null,
-      signIn: async () => {}, signInEmail: async () => {}, signOut: async () => {},
+      signIn: async () => {}, signInEmail: async () => {}, signOut: async () => {}, signOutEverywhere: async () => {},
+      notifications: [], payments: [], expressEnabled: false, markRead: async () => {},
+      payExpress: async () => { throw new Error('Pagamento automático indisponível nesta versão.'); },
+      payStatus: async () => ({ status: 'pending' }),
       p, load, settings,
       profile: { ...emptyProfile, name: p?.me.name ?? '', email: p?.me.email ?? '', ...(mine?.profile ?? {}) },
       hasProfile: !!mine?.profile?.name,

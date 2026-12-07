@@ -60,7 +60,7 @@ export function SettingsPage() {
       </Grid>
       <VStack gap={2}>
         <Heading level={3}>Métodos que o cliente vê</Heading>
-        <Switch label="Multicaixa Express" description="O cliente paga para o número acima e envia a captura do ecrã." value={f.payExpress} onChange={set('payExpress')} />
+        <Switch label="Multicaixa Express" description={st.expressEnabled ? 'Automático: o cliente recebe o pedido na app e o pedido fica pago sozinho.' : 'Manual: o cliente paga para o número acima e envia a captura do ecrã. O modo automático liga-se com o contrato ProxyPay.'} value={f.payExpress} onChange={set('payExpress')} />
         <Switch label="Cartão Visa" description="Precisa de um link de pagamento do banco ou do prestador de pagamentos." value={f.payVisa} onChange={set('payVisa')} />
         {f.payVisa && <TextInput label="Link de pagamento com cartão" type="url" value={f.visaLink} onChange={set('visaLink')} isOptional placeholder="https://pagamentos.exemplo.ao/pagar?ref={codigo}&valor={valor}"
           description="Pode usar {codigo} e {valor}: são trocados pelo código do pedido e o total. Sem link, o cliente vê o cartão como disponível em breve." />}

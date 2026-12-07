@@ -11,6 +11,7 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { FileInput } from '@astryxdesign/core/FileInput';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Spinner } from '@astryxdesign/core/Spinner';
@@ -161,8 +162,28 @@ function PayDialog({ o, total, onClose }: { o: Order; total: number; onClose: ()
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState('');
+  const [mobile, setMobile] = useState(st.profile.phone);
+  const [express, setExpress] = useState<{ state: 'idle' | 'sending' | 'waiting' | 'rejected'; id?: string; msg?: string }>({ state: 'idle' });
+  const auto = method === 'express' && st.expressEnabled;
 
   const copy = async (k: string, v: string) => { try { await navigator.clipboard.writeText(v); setCopied(k); } catch { setCopied(''); } };
+
+  // Pede o pagamento na app Multicaixa Express do cliente e espera pela confirmação.
+  async function payAuto() {
+    setExpress({ state: 'sending' });
+    try {
+      const { id } = await st.payExpress(o.id, mobile);
+      setExpress({ state: 'waiting', id });
+      const started = Date.now();
+      while (Date.now() - started < 150000) {
+        await new Promise((r) => setTimeout(r, 5000));
+        const r = await st.payStatus(id);
+        if (r.status === 'accepted') { toast({ body: 'Pagamento confirmado. Obrigado! A peça entra na fila da oficina.' }); onClose(); return; }
+        if (r.status === 'rejected') { setExpress({ state: 'rejected', msg: r.reason ?? 'O pagamento foi recusado.' }); return; }
+      }
+      setExpress({ state: 'rejected', msg: 'Não recebemos a confirmação a tempo. Se já pagou, a página atualiza sozinha em breve; se não, tente de novo.' });
+    } catch (e) { setExpress({ state: 'rejected', msg: e instanceof Error ? e.message : 'O pedido de pagamento falhou.' }); }
+  }
   const CopyBtn = ({ k, v }: { k: string; v: string }) => <Button size="sm" variant="ghost" label={copied === k ? 'Copiado' : 'Copiar'} onClick={() => copy(k, v)} />;
 
   async function send() {
@@ -191,7 +212,7 @@ function PayDialog({ o, total, onClose }: { o: Order; total: number; onClose: ()
         <MetadataList>
           <MetadataListItem label="Valor a pagar"><Text weight="semibold">{kz(total)}</Text></MetadataListItem>
           <MetadataListItem label="Descritivo"><HStack gap={2} vAlign="center"><Text>{o.code}</Text><CopyBtn k="ref" v={o.code} /></HStack></MetadataListItem>
-          {method === 'express' && s.express && <MetadataListItem label="Número Multicaixa Express"><HStack gap={2} vAlign="center"><Text>{s.express}</Text><CopyBtn k="exp" v={s.express.replace(/\s/g, '')} /></HStack></MetadataListItem>}
+          {method === 'express' && !auto && s.express && <MetadataListItem label="Número Multicaixa Express"><HStack gap={2} vAlign="center"><Text>{s.express}</Text><CopyBtn k="exp" v={s.express.replace(/\s/g, '')} /></HStack></MetadataListItem>}
           {method === 'transfer' && <>
             {s.bank && <MetadataListItem label="Banco">{s.bank}</MetadataListItem>}
             {s.iban && <MetadataListItem label="IBAN"><HStack gap={2} vAlign="center" wrap="wrap"><Text wordBreak="break-all">{s.iban}</Text><CopyBtn k="iban" v={s.iban} /></HStack></MetadataListItem>}
@@ -199,7 +220,21 @@ function PayDialog({ o, total, onClose }: { o: Order; total: number; onClose: ()
           </>}
         </MetadataList>
 
-        {method === 'express' && (s.express
+        {auto && (
+          <VStack gap={3}>
+            {express.state === 'waiting' ? (
+              <Banner status="info" title="Confirme na app Multicaixa Express" description={`Enviámos o pedido de ${kz(total)} para o ${mobile}. Abra a app e aceite o pagamento (tem cerca de 90 segundos). Esta janela fecha sozinha quando for confirmado.`} collapsible={false} />
+            ) : (
+              <>
+                <Text>Recebe o pedido de pagamento na app Multicaixa Express do seu telemóvel. Basta aceitar: não precisa de enviar comprovativo.</Text>
+                <TextInput label="Telemóvel com Multicaixa Express" type="tel" autoComplete="tel" value={mobile} onChange={setMobile} placeholder="923 000 000" />
+                {express.state === 'rejected' && <Banner status="error" title="O pagamento não foi concluído" description={express.msg} collapsible={false} />}
+                <HStack><Button label={express.state === 'rejected' ? 'Tentar de novo' : `Pagar ${kz(total)}`} variant="primary" isLoading={express.state === 'sending'} onClick={payAuto} /></HStack>
+              </>
+            )}
+          </VStack>
+        )}
+        {method === 'express' && !auto && (s.express
           ? <Text>Na app Multicaixa Express, escolha transferir para telemóvel, use este número, o valor exato e o código do pedido como descritivo. Depois junte a captura do ecrã de confirmação.</Text>
           : <Banner status="warning" title="Número Multicaixa Express por configurar" description="Escolha outro método, ou contacte a Woodji." collapsible={false} />)}
         {method === 'visa' && (s.visaLink
@@ -210,11 +245,11 @@ function PayDialog({ o, total, onClose }: { o: Order; total: number; onClose: ()
           : <Banner status="info" title="Pagamento com cartão em breve" description="Por agora, pague por Multicaixa Express ou transferência." collapsible={false} />)}
         {method === 'transfer' && !s.iban && <Banner status="warning" title="IBAN por configurar" description="Contacte a Woodji para receber o IBAN antes de pagar." collapsible={false} />}
 
-        <FileInput label="Comprovativo" mode="dropzone" value={file} onChange={(f) => setFile(Array.isArray(f) ? f[0] ?? null : f)} accept="image/*,application/pdf" maxSize={20 * 1024 * 1024}
-          isRequired description="Captura do ecrã, foto do talão ou PDF do recibo." status={tried && !file ? { type: 'error', message: 'Junte o comprovativo para enviar.' } : undefined} />
+        {!auto && <FileInput label="Comprovativo" mode="dropzone" value={file} onChange={(f) => setFile(Array.isArray(f) ? f[0] ?? null : f)} accept="image/*,application/pdf" maxSize={20 * 1024 * 1024}
+          isRequired description="Captura do ecrã, foto do talão ou PDF do recibo." status={tried && !file ? { type: 'error', message: 'Junte o comprovativo para enviar.' } : undefined} />}
         <HStack gap={2} hAlign="end" wrap="wrap">
           <Button label="Fechar" onClick={onClose} />
-          <Button label="Enviar comprovativo" variant="primary" isLoading={busy} onClick={send} />
+          {!auto && <Button label="Enviar comprovativo" variant="primary" isLoading={busy} onClick={send} />}
         </HStack>
       </VStack>
     </Dialog>

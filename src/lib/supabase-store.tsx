@@ -4,7 +4,7 @@ import { C, join, type ClientDoc, type Ctx, type QuoteDoc } from './store';
 import { setUrlResolver, type Platform } from './platform';
 import {
   defaultSettings, emptyProfile,
-  type AdminOrder, type ClientOrder, type FileRef, type Profile, type Project, type Settings,
+  type AdminOrder, type ClientOrder, type ExpressTx, type FileRef, type Notif, type Profile, type Project, type Settings,
 } from './model';
 
 // Versão da loja ligada ao Supabase (Netlify). Tabelas wj_*, ficheiros em wj-pedidos (privado)
@@ -61,6 +61,9 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useState<Row[]>([]);
   const [admins, setAdmins] = useState<Row[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [notifs, setNotifs] = useState<Notif[]>([]);
+  const [pays, setPays] = useState<ExpressTx[]>([]);
+  const [expressEnabled, setExpressEnabled] = useState(false);
   const uid = session?.user.id ?? null;
   const loadSeq = useRef(0);
 
@@ -96,16 +99,20 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
       if (st.data?.data) setSettings({ ...defaultSettings, ...st.data.data });
       setProjects((pj.data ?? []).map((r: Row) => ({ ...r.data, id: r.id, published: r.published, deliveredAt: Number(r.delivered_at), photos: r.data?.photos ?? [] })));
       if (uid) {
-        const [pr, o, a] = await Promise.all([
+        const [pr, o, a, nt, py] = await Promise.all([
           supabase.from('wj_profiles').select('*'),
           supabase.from('wj_orders').select('*'),
           supabase.from('wj_order_admin').select('*'),
+          supabase.from('wj_notifications').select('*').order('created_at', { ascending: false }).limit(100),
+          supabase.from('wj_payments').select('*').order('created_at', { ascending: false }),
         ]);
+        setNotifs((nt.data ?? []).map((r: Row) => ({ id: r.id, orderId: r.order_id, kind: r.kind, title: r.title, body: r.body, readAt: r.read_at, createdAt: r.created_at })));
+        setPays((py.data ?? []).map((r: Row) => ({ id: r.id, orderId: r.order_id, amount: Number(r.amount), mobile: r.mobile, status: r.status, reason: r.status_reason, createdAt: r.created_at })));
         if (seq !== loadSeq.current) return;
         const pm: Record<string, Profile> = {};
-        (pr.data ?? []).forEach((r: Row) => { const { id, updated_at: _u, ...rest } = r; void _u; pm[id] = { ...emptyProfile, ...rest }; });
+        (pr.data ?? []).forEach((r: Row) => { const { id, updated_at: _u, delete_requested_at, prefs, addresses, ...rest } = r; void _u; pm[id] = { ...emptyProfile, ...rest, addresses: addresses ?? [], prefs: { ...emptyProfile.prefs, ...(prefs ?? {}) }, deleteRequestedAt: delete_requested_at }; });
         setProfiles(pm); setOrders(o.data ?? []); setAdmins(a.data ?? []);
-      } else { setProfiles({}); setOrders([]); setAdmins([]); }
+      } else { setProfiles({}); setOrders([]); setAdmins([]); setNotifs([]); setPays([]); }
       setLoad(st.error && pj.error ? 'offline' : 'ready');
     } finally { clearTimeout(timer); }
   }, [uid]);
@@ -114,7 +121,8 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
     if (!authReady) return;
     refresh();
     const ch = supabase.channel('wj-live');
-    ['wj_orders', 'wj_order_admin', 'wj_profiles', 'wj_settings', 'wj_projects'].forEach((t) =>
+    supabase.functions.invoke('wj-pay-express', { body: { action: 'check' } }).then(({ data }) => setExpressEnabled(!!data?.enabled)).catch(() => {});
+    ['wj_orders', 'wj_order_admin', 'wj_profiles', 'wj_settings', 'wj_projects', 'wj_notifications', 'wj_payments'].forEach((t) =>
       ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => refresh()));
     ch.subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -191,9 +199,31 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
       allOrders: isAdmin ? allOrders : [],
       clients: isAdmin ? clients : [],
       projects: [...projects].sort((a, b) => b.deliveredAt - a.deliveredAt),
+      notifications: notifs,
+      payments: pays,
+      expressEnabled,
+      markRead: async (ids) => {
+        const now = new Date().toISOString();
+        let q = supabase.from('wj_notifications').update({ read_at: now }).is('read_at', null);
+        if (ids !== 'all') q = q.in('id', ids);
+        const { error } = await q; fail(error, 'Não foi possível marcar como lida'); await refresh();
+      },
+      payExpress: async (orderId, mobile) => {
+        const { data, error } = await supabase.functions.invoke('wj-pay-express', { body: { action: 'create', order_id: orderId, mobile } });
+        if (error) { let msg = 'O pedido de pagamento falhou.'; try { msg = (await (error as { context?: Response }).context?.json())?.error ?? msg; } catch { /* nada */ } throw new Error(msg); }
+        await refresh();
+        return data as { id: string; amount: number };
+      },
+      payStatus: async (id) => {
+        const { data } = await supabase.functions.invoke('wj-pay-express', { body: { action: 'status', id } });
+        if (data?.status && data.status !== 'pending') await refresh();
+        return data ?? { status: 'pending' };
+      },
+      signOutEverywhere: async () => { await supabase.auth.signOut({ scope: 'global' }); location.hash = 'inicio'; },
       saveProfile: async (pr) => {
         const me = need();
-        const { error } = await supabase.from('wj_profiles').upsert({ id: me, ...pr, updated_at: new Date().toISOString() });
+        const { deleteRequestedAt, ...rest } = pr;
+        const { error } = await supabase.from('wj_profiles').upsert({ id: me, ...rest, ...(deleteRequestedAt !== undefined ? { delete_requested_at: deleteRequestedAt } : {}), updated_at: new Date().toISOString() });
         fail(error, 'Não foi possível guardar a ficha'); await refresh();
       },
       createOrder: async (o) => {
@@ -233,7 +263,7 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
         fail(error, 'Não foi possível apagar o trabalho'); await refresh();
       },
     };
-  }, [uid, session, isAdmin, authReady, load, settings, profiles, orders, admins, projects, refresh]);
+  }, [uid, session, isAdmin, authReady, load, settings, profiles, orders, admins, projects, notifs, pays, expressEnabled, refresh]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }
