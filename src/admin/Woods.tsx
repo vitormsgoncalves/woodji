@@ -42,7 +42,11 @@ export function WoodsPage() {
     if (i < 0 || j < 0 || j >= a.length) return x;
     [a[i], a[j]] = [a[j], a[i]]; return { ...x, materials: a };
   });
-  const add = () => setF((x) => ({ ...x, materials: [...x.materials, { id: uid(), name: 'Madeira nova', m2: 0, texture: 'kambala', note: '', showHome: true }] }));
+  const add = () => {
+    const id = uid();
+    setF((x) => ({ ...x, materials: [{ id, name: '', m2: 0, texture: 'kambala', note: '', showHome: true }, ...x.materials] }));
+    setTimeout(() => document.getElementById('wood-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
 
   async function upload(m: Material, file: File | null) {
     if (!file) return;
@@ -110,15 +114,16 @@ export function WoodsPage() {
         const look = materialLook(m);
         const tex = m.texture ?? (look.kind === 'grain' ? look.sp : 'mdf');
         return (
-          <Card key={m.id} padding={4} variant={m.showHome === false ? 'muted' : 'default'}>
+          <Card key={m.id} id={'wood-' + m.id} padding={4} variant={m.showHome === false ? 'muted' : 'default'}>
             <VStack gap={3}>
               <Plank m={m} i={i} />
               <Grid columns={{ minWidth: 200, max: 3 }} gap={3}>
-                <TextInput label="Nome" value={m.name} onChange={(v) => setM(m.id, { name: v })} />
+                <TextInput label="Nome" value={m.name} onChange={(v) => setM(m.id, { name: v })} placeholder="Ex.: Carvalho" isRequired status={!m.name.trim() ? { type: 'error', message: 'Dê um nome à madeira.' } : undefined} />
                 <NumberInput label="Preço por m²" units="Kz" formatValue={fmtN} value={m.m2} onChange={(v) => setM(m.id, { m2: v })} min={0} step={500} />
                 <Selector label="Textura" options={TEXTURES} value={tex} onChange={(v) => v && setM(m.id, { texture: v, ...(v === 'cores' && !m.light ? { light: '#C8914F', dark: '#7E4F24' } : {}) })} width="100%" />
               </Grid>
               <TextArea label="Descrição" value={m.note ?? ''} onChange={(v) => setM(m.id, { note: v })} rows={2} isOptional placeholder="Para que serve esta madeira, em uma frase." />
+              {m.photo && tex !== 'foto' && <HStack gap={2} vAlign="center"><Text color="secondary">Tem uma fotografia guardada.</Text><Button size="sm" label="Usar a fotografia" onClick={() => setM(m.id, { texture: 'foto' })} /></HStack>}
               {tex === 'cores' && (
                 <Grid columns={{ minWidth: 200, max: 2 }} gap={3}>
                   {(['light', 'dark'] as const).map((k) => (
@@ -129,9 +134,9 @@ export function WoodsPage() {
                   ))}
                 </Grid>
               )}
-              {tex === 'foto' && (
-                <FileInput label={m.photo ? 'Trocar fotografia' : 'Fotografia da madeira'} value={null} onChange={(file) => upload(m, Array.isArray(file) ? file[0] ?? null : file)} accept="image/*" maxSize={10 * 1024 * 1024}
-                  isDisabled={uploading === m.id} description={uploading === m.id ? 'A enviar…' : m.photo ? `Em uso: ${m.photo.name}. Funciona melhor uma foto larga e de perto do veio.` : 'Uma foto larga e de perto do veio, até 10 MB.'} />
+              {(tex === 'foto' || !m.photo) && (
+                <FileInput label={m.photo ? 'Trocar fotografia da textura' : 'Carregar fotografia da textura'} value={null} onChange={(file) => upload(m, Array.isArray(file) ? file[0] ?? null : file)} accept="image/*" maxSize={10 * 1024 * 1024}
+                  isDisabled={uploading === m.id} isOptional description={uploading === m.id ? 'A enviar…' : m.photo ? `Em uso: ${m.photo.name}. Funciona melhor uma foto larga e de perto do veio.` : 'Opcional. Com uma foto real, a tábua passa a mostrá-la em vez da textura desenhada.'} />
               )}
               <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
                 <Switch label="Mostrar na página inicial" value={m.showHome !== false} onChange={(v) => setM(m.id, { showHome: v })} />

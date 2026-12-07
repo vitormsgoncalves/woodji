@@ -50,3 +50,18 @@ export function Backdrop({ texture, seed, className }: { texture: string; seed: 
   const sp = (texture in SPECIES ? texture : 'wenge') as Species;
   return <WoodGrain species={sp} seed={seed} className={className} />;
 }
+
+/** Amostra pequena (cartão de escolha no pedido). */
+export function WoodSwatch({ m }: { m: Material }) {
+  useFileUrls();
+  const look = materialLook(m);
+  return (
+    <span className="wj-swatchbox" aria-hidden="true">
+      {look.kind === 'foto' && m.photo
+        ? <img src={blobUrl(m.photo.id) || undefined} alt="" />
+        : look.kind === 'cores'
+          ? <WoodGrain colors={{ light: m.light || '#C8914F', dark: m.dark || '#7E4F24' }} seed={m.name.length} />
+          : <WoodGrain species={look.sp} seed={m.name.length} />}
+    </span>
+  );
+}

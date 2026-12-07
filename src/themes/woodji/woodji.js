@@ -470,6 +470,185 @@ export const woodjiTheme = {
       "base": {
         "padding": "var(--spacing-3)"
       }
+    },
+    "text-input": {
+      "base": {
+        "border": "1.5px solid #A3A9A4",
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "text-area": {
+      "base": {
+        "border": "1.5px solid #A3A9A4",
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "number-input": {
+      "base": {
+        "border": "1.5px solid #A3A9A4",
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "date-input": {
+      "base": {
+        "border": "1.5px solid #A3A9A4",
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "time-input": {
+      "base": {
+        "border": "1.5px solid #A3A9A4",
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "date-time-input-date-segment": {
+      "base": {
+        "border": "1.5px solid #A3A9A4",
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "date-time-input-time-segment": {
+      "base": {
+        "border": "1.5px solid #A3A9A4",
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "date-range-input": {
+      "base": {
+        "border": "1.5px solid #A3A9A4",
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "selector": {
+      "base": {
+        "border": "1.5px solid #A3A9A4"
+      },
+      "variant:input": {
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      },
+      "variant:secondary": {
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      },
+      "variant:ghost": {
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "multi-selector": {
+      "base": {
+        "border": "1.5px solid #A3A9A4"
+      },
+      "variant:input": {
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      },
+      "variant:secondary": {
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      },
+      "variant:ghost": {
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "complex-selector": {
+      "base": {
+        "border": "1.5px solid #A3A9A4",
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "typeahead": {
+      "base": {
+        "border": "1.5px solid #A3A9A4",
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
+    },
+    "tokenizer": {
+      "base": {
+        "border": "1.5px solid #A3A9A4",
+        "@light": {
+          "backgroundColor": "#ffffff"
+        },
+        "@dark": {
+          "backgroundColor": "#18241E"
+        }
+      }
     }
   },
   __onDark: {

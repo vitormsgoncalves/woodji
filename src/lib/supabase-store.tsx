@@ -36,6 +36,7 @@ function toClientOrder(r: Row): ClientOrder {
     id: r.id, code: r.code, title: r.title, description: r.description, category: r.category,
     ...(r.dims ? { dims: r.dims } : {}), ...(r.budget != null ? { budget: Number(r.budget) } : {}), ...(r.deadline ? { deadline: r.deadline } : {}),
     files: r.files ?? [], createdAt: Number(r.created_at),
+    ...(r.wood ? { wood: r.wood } : {}),
     ...(r.accepted_at ? { acceptedAt: Number(r.accepted_at) } : {}),
     ...(r.payment ? { payment: r.payment } : {}),
     ...(r.cancelled_at ? { cancelledAt: Number(r.cancelled_at) } : {}),
@@ -230,7 +231,7 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
         const me = need();
         const { error } = await supabase.from('wj_orders').insert({
           id: o.id, user_id: me, code: o.code, title: o.title, description: o.description, category: o.category,
-          dims: o.dims ?? null, budget: o.budget ?? null, deadline: o.deadline ?? null, files: o.files, created_at: o.createdAt,
+          dims: o.dims ?? null, budget: o.budget ?? null, deadline: o.deadline ?? null, files: o.files, created_at: o.createdAt, wood: o.wood ?? null,
         });
         fail(error, 'O pedido não foi gravado'); await refresh();
       },

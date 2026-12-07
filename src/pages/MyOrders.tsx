@@ -114,6 +114,7 @@ export function OrderDetail({ id }: { id: string }) {
           <Heading level={2}>O que enviou</Heading>
           <MetadataList>
             <MetadataListItem label="Tipo">{o.category}</MetadataListItem>
+            {o.wood && <MetadataListItem label="Madeira">{o.wood.other ? `${o.wood.name}: ${o.wood.other}` : o.wood.name}</MetadataListItem>}
             {o.dims && <MetadataListItem label="Medidas">{o.dims.w} × {o.dims.h} × {o.dims.d} cm</MetadataListItem>}
             {o.budget ? <MetadataListItem label="Valor previsto">{kz(o.budget)}</MetadataListItem> : null}
             {o.deadline && <MetadataListItem label="Para quando">{o.deadline}</MetadataListItem>}

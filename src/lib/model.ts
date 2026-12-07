@@ -22,6 +22,8 @@ export interface ExpressTx { id: string; orderId: string; amount: number; mobile
 export interface ClientOrder {
   id: string; code: string; title: string; description: string; category: string;
   dims?: Dims; budget?: number; deadline?: string; files: FileRef[]; createdAt: number;
+  /** Madeira escolhida pelo cliente: uma do catálogo, outra descrita por ele, ou deixar a escolha à Woodji. */
+  wood?: { materialId?: string; name: string; other?: string; advise?: boolean };
   acceptedAt?: number;
   payment?: { method: string; reference: string; proof?: FileRef; sentAt: number; tx?: string; automatic?: boolean };
   cancelledAt?: number;
@@ -64,7 +66,7 @@ export const defaultSettings: Settings = {
   heroWood: 'wenge', ctaWood: 'mukwa', woodsTitle: 'Escolha a madeira', woodsText: 'Cada orçamento diz qual foi usada e porquê. Estas são as que temos na oficina.',
   materials: [
     { id: 'mdf18', name: 'MDF 18 mm', m2: 9500 },
-    { id: 'mdfh', name: 'MDF hidrófugo 18 mm', m2: 13500 },
+    { id: 'mdfh', name: 'MDF hidrófugo 18 mm', m2: 13500, texture: 'cores', light: '#B7C7A8', dark: '#7F9670', note: 'Verde por dentro, resiste à humidade. Cozinhas e casas de banho.' },
     { id: 'contra', name: 'Contraplacado marítimo 18 mm', m2: 16000 },
     { id: 'pinho', name: 'Pinho maciço', m2: 21000 },
     { id: 'mussivi', name: 'Mussivi maciço', m2: 48000 },
@@ -120,7 +122,8 @@ export function totals(q: Quote, s: Settings) {
 export function newQuote(o: ClientOrder, s: Settings): Quote {
   const dims = o.dims && o.dims.w ? o.dims : { w: 120, h: 80, d: 45 };
   const shape: Shape = /mesa/i.test(o.category) ? 'mesa' : /porta|janela/i.test(o.category) ? 'painel' : o.category === 'Prateleira' ? 'prateleira' : 'movel';
-  const base = { shape, material: s.materials[0]?.id ?? 'mdf18', ...dims };
+  const chosen = o.wood?.materialId && s.materials.some((m) => m.id === o.wood!.materialId) ? o.wood.materialId : undefined;
+  const base = { shape, material: chosen ?? s.materials[0]?.id ?? 'mdf18', ...dims };
   const item: QuoteItem = { id: uid(), desc: o.title || o.category, qty: 1, unit: suggestUnit(base, s), ...base };
   return { items: [item], labor: Math.round(item.unit * s.laborPct / 100 / 500) * 500, finish: 0, delivery: 0, discount: 0, vat: true, leadDays: s.leadDays, validDays: 15, notes: '' };
 }

@@ -8,10 +8,10 @@ export const SPECIES: Record<Species, { dark: string; light: string; name: strin
   wenge: { dark: '#24160F', light: '#4A3022', name: 'Wengé', note: '' },
   mukwa: { dark: '#6B2E17', light: '#B3602F', name: 'Mukwa', note: 'Avermelhada, estável, para mobiliário fino.' },
   mussivi: { dark: '#4A1D12', light: '#8E3B25', name: 'Mussivi', note: 'Escura e muito dura. Mesas e portas para durar.' },
-  kambala: { dark: '#7E4F24', light: '#C8914F', name: 'Kambala', note: 'Dourada, resiste à humidade. Exterior e decks.' },
-  pinho: { dark: '#B5803F', light: '#EBC686', name: 'Pinho', note: 'Clara e leve. Estantes, camas, peças pintadas.' },
-  mdf: { dark: '#A88A66', light: '#C9AE8A', name: 'MDF', note: 'Liso e económico. Roupeiros e cozinhas lacadas.' },
-  contra: { dark: '#B08A57', light: '#DDBB86', name: 'Contraplacado', note: 'Camadas cruzadas. Forte e leve.' },
+  kambala: { dark: '#7A4418', light: '#C9802F', name: 'Kambala', note: 'Dourada, resiste à humidade. Exterior e decks.' },
+  pinho: { dark: '#C0852E', light: '#F2CE7E', name: 'Pinho', note: 'Clara e leve. Estantes, camas, peças pintadas.' },
+  mdf: { dark: '#B3AA9C', light: '#D4CCBF', name: 'MDF', note: 'Liso e económico. Roupeiros e cozinhas lacadas.' },
+  contra: { dark: '#9C7446', light: '#E4CFA6', name: 'Contraplacado', note: 'Camadas cruzadas. Forte e leve.' },
 };
 
 export function speciesFor(materialId: string, name = ''): Species {

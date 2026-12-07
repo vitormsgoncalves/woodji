@@ -40,6 +40,33 @@
       "thing": "neutral",
       "value": "#6F7770",
       "source": "dial"
+    },
+    {
+      "thing": "border",
+      "value": "1.5px solid #A3A9A4",
+      "source": "property",
+      "on": "text-input",
+      "only": true
+    },
+    {
+      "thing": "border",
+      "value": "1.5px solid #A3A9A4",
+      "source": "property",
+      "on": "inputs"
+    },
+    {
+      "thing": "background-color",
+      "value": "#ffffff",
+      "source": "property",
+      "on": "inputs",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#18241E",
+      "source": "property",
+      "on": "inputs",
+      "mode": "dark"
     }
   ],
   "lifted": [],
