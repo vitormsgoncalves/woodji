@@ -8,7 +8,8 @@ import { useStore } from '../lib/store';
 import { Plank, Backdrop } from '../brand/Plank';
 import { LogSlice, PieceStage } from '../brand/Story';
 import { ProjectCard, ProjectDialog } from './Projects';
-import type { Project } from '../lib/model';
+import { groupOf, type Project, type Material } from '../lib/model';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 
 const STEPS = [
   { t: 'Comece com o que tem', d: 'Uma foto do espaço, um desenho num papel, uma imagem que guardou do Instagram. Se souber as medidas, melhor. Se não souber, nós medimos.' },
@@ -82,9 +83,7 @@ export function Home() {
             <h2 id="woods-t" className="wj-kicker">{settings.woodsTitle}</h2>
             <Text size="lg" color="secondary">{settings.woodsText}</Text>
           </VStack>
-          <span className="wj-planks">
-            {woods.map((m, i) => <Plank key={m.id} m={m} i={i} className="wj-reveal" />)}
-          </span>
+          <WoodsTabs woods={woods} />
         </span>
       </section>
 
@@ -130,5 +129,29 @@ export function Home() {
       </footer>
       {open && <ProjectDialog p={open} onClose={() => setOpen(null)} />}
     </div>
+  );
+}
+
+/** Madeiras da página inicial em dois separadores (maciças / placas), em tábuas curtas lado a lado. */
+function WoodsTabs({ woods }: { woods: Material[] }) {
+  const mac = woods.filter((m) => groupOf(m) === 'macico');
+  const pla = woods.filter((m) => groupOf(m) === 'placa');
+  const [tab, setTab] = useState<'macico' | 'placa'>(mac.length ? 'macico' : 'placa');
+  const list = tab === 'macico' ? mac : pla;
+  return (
+    <VStack gap={4} style={{ marginTop: 28 }}>
+      {mac.length > 0 && pla.length > 0 && (
+        <span className="wj-woodtabs">
+          <SegmentedControl label="Tipo de madeira" value={tab} onChange={(v) => setTab(v as 'macico' | 'placa')}>
+            <SegmentedControlItem value="macico" label={`Maciças (${mac.length})`} />
+            <SegmentedControlItem value="placa" label={`MDF e placas (${pla.length})`} />
+          </SegmentedControl>
+        </span>
+      )}
+      <span className="wj-planks is-grid" key={tab}>
+        {list.map((m, i) => <Plank key={m.id} m={m} i={i} className="is-compact" />)}
+      </span>
+      <Text color="secondary">Não encontra a que procura? No pedido pode escolher <a href="#pedir">Outra</a> e descrevê-la, ou pedir que a Woodji aconselhe.</Text>
+    </VStack>
   );
 }

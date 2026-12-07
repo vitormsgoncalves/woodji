@@ -47,6 +47,8 @@ export interface Material {
   /** Textura: uma das madeiras desenhadas, 'cores' (duas cores próprias) ou 'foto' (fotografia carregada). */
   texture?: string; light?: string; dark?: string; photo?: FileRef;
   note?: string; showHome?: boolean;
+  /** Família: madeira maciça ou placa (MDF, aglomerado, contraplacado). */
+  group?: 'macico' | 'placa';
 }
 export interface Settings {
   company: string; phone: string; email: string; address: string;
@@ -63,14 +65,22 @@ export const defaultSettings: Settings = {
   bank: '', iban: 'AO06 0006 0000 8150 3502 3013 6', holder: 'Woodji', express: '',
   payExpress: true, payVisa: true, payTransfer: true, visaLink: '',
   laborPct: 60, vatPct: 14, leadDays: 21,
-  heroWood: 'wenge', ctaWood: 'mukwa', woodsTitle: 'Escolha a madeira', woodsText: 'Cada orçamento diz qual foi usada e porquê. Estas são as que temos na oficina.',
+  heroWood: 'wenge', ctaWood: 'mukwa', woodsTitle: 'Escolha a madeira', woodsText: 'Madeiras maciças e placas com que trabalhamos. Não encontra a sua? Diga-nos no pedido.',
   materials: [
-    { id: 'mdf18', name: 'MDF 18 mm', m2: 9500 },
-    { id: 'mdfh', name: 'MDF hidrófugo 18 mm', m2: 13500, texture: 'cores', light: '#B7C7A8', dark: '#7F9670', note: 'Verde por dentro, resiste à humidade. Cozinhas e casas de banho.' },
-    { id: 'contra', name: 'Contraplacado marítimo 18 mm', m2: 16000 },
-    { id: 'pinho', name: 'Pinho maciço', m2: 21000 },
-    { id: 'mussivi', name: 'Mussivi maciço', m2: 48000 },
-    { id: 'kambala', name: 'Kambala maciça', m2: 42000 },
+    { id: 'kambala', group: 'macico', name: 'Iroko (kambala)', m2: 42000, texture: 'kambala', note: 'Dourada e resistente à água. Exterior, decks e tampos.' },
+    { id: 'takula', group: 'macico', name: 'Takula (padauk)', m2: 52000, texture: 'takula', note: 'Vermelho vivo. Peças de destaque e tampos.' },
+    { id: 'sapelli', group: 'macico', name: 'Sapelli', m2: 38000, texture: 'sapelli', note: 'Castanho-avermelhado com reflexo. Portas e móveis.' },
+    { id: 'sipo', group: 'macico', name: 'Sipo', m2: 40000, texture: 'sipo', note: 'Avermelhada e estável. Mobiliário e caixilharia.' },
+    { id: 'paupreto', group: 'macico', name: 'Pau-preto', m2: 65000, texture: 'paupreto', note: 'Quase preta e muito densa. Detalhes e peças únicas.' },
+    { id: 'mussivi', group: 'macico', name: 'Pau-rosa (mussivi)', m2: 48000, texture: 'mussivi', note: 'Escura e muito dura. Mesas e portas para durar.' },
+    { id: 'tolabranca', group: 'macico', name: 'Tola branca', m2: 26000, texture: 'tolabranca', note: 'Clara e leve. Estantes, forros e interiores.' },
+    { id: 'tolachifuta', group: 'macico', name: 'Tola chifuta', m2: 30000, texture: 'tolachifuta', note: 'Rosada e fácil de trabalhar. Móveis do dia a dia.' },
+    { id: 'pinho', group: 'macico', name: 'Casquinha', m2: 21000, texture: 'pinho', note: 'Pinho claro e leve. Ripados, camas, peças pintadas.' },
+    { id: 'carvalho', group: 'macico', name: 'Carvalho americano', m2: 55000, texture: 'carvalho', note: 'Veio marcado e tom claro. Mesas e mobiliário.' },
+    { id: 'folheado', group: 'placa', name: 'MDF / aglomerado folheado', m2: 18000, texture: 'folheado', note: 'Folha de madeira verdadeira por cima. Aspeto de maciço.' },
+    { id: 'melaminico', group: 'placa', name: 'MDF / aglomerado melamínico', m2: 11000, texture: 'melaminico', note: 'Superfície já acabada, várias cores. Roupeiros e cozinhas.' },
+    { id: 'termolaminado', group: 'placa', name: 'MDF / aglomerado termolaminado', m2: 14000, texture: 'termolaminado', note: 'Acabamento liso ou brilho, sem juntas. Frentes de cozinha.' },
+    { id: 'contra', group: 'placa', name: 'Contraplacado', m2: 16000, texture: 'contra', note: 'Camadas cruzadas. Forte, leve e estável.' },
   ],
 };
 
@@ -156,3 +166,10 @@ export interface Project {
   id: string; title: string; category: string; description: string; material: string;
   dims?: Dims; place: string; photos: FileRef[]; published: boolean; deliveredAt: number; orderId?: string;
 }
+
+/** Família de um material: usa o campo guardado ou adivinha pelo nome. */
+export function groupOf(m: Pick<Material, 'group' | 'name' | 'id'>): 'macico' | 'placa' {
+  if (m.group) return m.group;
+  return /mdf|aglomer|contraplac|melamin|laminad|folhead/i.test(m.name + ' ' + m.id) ? 'placa' : 'macico';
+}
+export const GROUP_LABEL = { macico: 'Madeiras maciças', placa: 'Placas: MDF, aglomerado e contraplacado' } as const;

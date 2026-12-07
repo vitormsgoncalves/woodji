@@ -16,7 +16,7 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store';
-import { uid, type Material, type Settings } from '../lib/model';
+import { uid, groupOf, type Material, type Settings } from '../lib/model';
 import { Plank, TEXTURES, Backdrop, materialLook } from '../brand/Plank';
 import { SPECIES, type Species } from '../brand/Wood';
 
@@ -44,7 +44,7 @@ export function WoodsPage() {
   });
   const add = () => {
     const id = uid();
-    setF((x) => ({ ...x, materials: [{ id, name: '', m2: 0, texture: 'kambala', note: '', showHome: true }, ...x.materials] }));
+    setF((x) => ({ ...x, materials: [{ id, name: '', m2: 0, texture: 'kambala', note: '', showHome: true, group: 'macico' }, ...x.materials] }));
     setTimeout(() => document.getElementById('wood-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
 
@@ -117,7 +117,8 @@ export function WoodsPage() {
           <Card key={m.id} id={'wood-' + m.id} padding={4} variant={m.showHome === false ? 'muted' : 'default'}>
             <VStack gap={3}>
               <Plank m={m} i={i} />
-              <Grid columns={{ minWidth: 200, max: 3 }} gap={3}>
+              <Grid columns={{ minWidth: 180, max: 4 }} gap={3}>
+                <Selector label="Família" options={[{ value: 'macico', label: 'Maciça' }, { value: 'placa', label: 'MDF / placa' }]} value={groupOf(m)} onChange={(v) => v && setM(m.id, { group: v as 'macico' | 'placa' })} width="100%" />
                 <TextInput label="Nome" value={m.name} onChange={(v) => setM(m.id, { name: v })} placeholder="Ex.: Carvalho" isRequired status={!m.name.trim() ? { type: 'error', message: 'Dê um nome à madeira.' } : undefined} />
                 <NumberInput label="Preço por m²" units="Kz" formatValue={fmtN} value={m.m2} onChange={(v) => setM(m.id, { m2: v })} min={0} step={500} />
                 <Selector label="Textura" options={TEXTURES} value={tex} onChange={(v) => v && setM(m.id, { texture: v, ...(v === 'cores' && !m.light ? { light: '#C8914F', dark: '#7E4F24' } : {}) })} width="100%" />

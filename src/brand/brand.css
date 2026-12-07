@@ -382,3 +382,32 @@ a:hover .wj-ni-user, .wj-tab.is-on .wj-ni-user { animation: wj-wave 1.4s ease-in
   .wj-oc-go { grid-column: 1 / -1; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .wj-ni *, .wj-ni, .wj-live, .wj-count, .wj-oc-bar i, .wj-tab::after { animation: none !important; } }
+
+/* Madeiras: separadores e tábuas curtas lado a lado */
+.wj-woodtabs { display: flex; }
+.wj-planks.is-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-top: 0; }
+.wj-plank.is-compact { min-height: 112px; animation: wj-plankin .45s cubic-bezier(.2,.9,.3,1) both; animation-delay: calc(var(--i) * 35ms); }
+@keyframes wj-plankin { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+.wj-plank.is-compact .wj-plank-txt { grid-template-columns: 1fr; align-content: end; gap: 3px; padding: 14px 16px; }
+.wj-plank.is-compact .wj-plank-txt strong { font-size: clamp(20px, 2vw, 24px); }
+.wj-plank.is-compact .wj-plank-txt span { font-size: 14px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wj-plank.is-compact .wj-plank-shade { background: linear-gradient(0deg, rgba(20,12,8,.75), rgba(20,12,8,.1)); }
+.wj-plank.is-compact { transition: transform .2s, box-shadow .2s; }
+.wj-plank.is-compact:hover { transform: translateY(-2px); box-shadow: inset 0 -6px 0 rgba(0,0,0,.18), 0 12px 24px rgba(30,15,5,.25); }
+@media (max-width: 560px) {
+  .wj-planks.is-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wj-plank.is-compact { min-height: 96px; }
+  .wj-plank.is-compact .wj-plank-txt { padding: 10px 12px; }
+  .wj-plank.is-compact .wj-plank-txt strong { font-size: 17px; }
+  .wj-plank.is-compact .wj-plank-txt span { font-size: 12.5px; }
+}
+
+/* Escolha da madeira no pedido: grupos com título, amostras mais baixas */
+.wj-woodpick { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.wj-woodgroup { display: contents; }
+.wj-woodgroup-t { grid-column: 1 / -1; margin-top: 8px; font-weight: 700; font-size: 14px; color: var(--color-text-secondary); }
+.wj-woodgroup-t:first-child { margin-top: 0; }
+.wj-woodpick .wj-swatchbox { height: 44px; }
+.wj-woodpick .wj-woodopt { padding: 6px; gap: 6px; }
+.wj-woodpick .wj-woodopt-name { font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .wj-plank.is-compact { animation: none; } }

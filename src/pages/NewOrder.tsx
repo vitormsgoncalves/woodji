@@ -14,7 +14,7 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store';
-import { CATEGORIES, orderCode, uid, type ClientOrder, type FileRef } from '../lib/model';
+import { CATEGORIES, orderCode, uid, type ClientOrder, type FileRef, groupOf, GROUP_LABEL } from '../lib/model';
 import { WoodSwatch } from '../brand/Plank';
 import { go } from '../ui';
 
@@ -69,7 +69,7 @@ export function NewOrder() {
     category: !category ? 'Escolha o tipo de peça.' : '',
     description: description.trim().length < 10 ? `Escreva pelo menos uma frase (faltam ${Math.max(1, 10 - description.trim().length)} letras).` : '',
     files: files.length === 0 ? 'Junte pelo menos uma foto, esboço ou documento.' : '',
-    wood: !wood ? 'Escolha uma madeira, "Outra madeira" ou "Aconselhem-me".' : '',
+    wood: !wood ? 'Escolha uma madeira, "Outra" ou "Aconselhem-me".' : '',
     other: wood === 'outra' && other.trim().length < 3 ? 'Diga que madeira quer ou descreva-a.' : '',
     name: needContact && !name.trim() ? 'Indique o seu nome.' : '',
     phone: needContact && phoneDigits < 9 ? `Indique um telefone com 9 dígitos (tem ${phoneDigits}).` : '',
@@ -107,7 +107,7 @@ export function NewOrder() {
       const o: ClientOrder = {
         id, code: orderCode(), title: title.trim(), category: category!, description: description.trim(),
         files: refs, createdAt: Date.now(),
-        wood: m ? { materialId: m.id, name: m.name } : wood === 'outra' ? { name: 'Outra madeira', other: other.trim() } : { name: 'A Woodji aconselha', advise: true },
+        wood: m ? { materialId: m.id, name: m.name } : wood === 'outra' ? { name: 'Outra', other: other.trim() } : { name: 'A Woodji aconselha', advise: true },
         ...(w && h && d ? { dims: { w, h, d } } : {}),
         ...(budget ? { budget } : {}), ...(deadline ? { deadline } : {}),
       };
@@ -143,17 +143,27 @@ export function NewOrder() {
         <Step n={2} title="A madeira" done={step2.length === 0} missing={step2}>
           <fieldset id="f-wood" className="wj-woodpick">
             <legend className="wj-sr">Escolha a madeira</legend>
-            {woods.map((m) => (
-              <label key={m.id} className={'wj-woodopt' + (wood === m.id ? ' is-on' : '')}>
-                <input type="radio" name="wood" value={m.id} checked={wood === m.id} onChange={() => { setWood(m.id); touch('wood')(); }} />
-                <WoodSwatch m={m} />
-                <span className="wj-woodopt-name">{m.name}</span>
-              </label>
-            ))}
+            {(['macico', 'placa'] as const).map((g) => {
+              const list = woods.filter((m) => groupOf(m) === g);
+              if (!list.length) return null;
+              return (
+                <span key={g} className="wj-woodgroup" role="group" aria-label={GROUP_LABEL[g]}>
+                  <span className="wj-woodgroup-t" aria-hidden="true">{g === 'macico' ? 'Maciças' : 'MDF e placas'}</span>
+                  {list.map((m) => (
+                    <label key={m.id} className={'wj-woodopt' + (wood === m.id ? ' is-on' : '')}>
+                      <input type="radio" name="wood" value={m.id} checked={wood === m.id} onChange={() => { setWood(m.id); touch('wood')(); }} />
+                      <WoodSwatch m={m} />
+                      <span className="wj-woodopt-name">{m.name}</span>
+                    </label>
+                  ))}
+                </span>
+              );
+            })}
+            <span className="wj-woodgroup-t" aria-hidden="true">Não está na lista</span>
             <label className={'wj-woodopt is-text' + (wood === 'outra' ? ' is-on' : '')}>
               <input type="radio" name="wood" value="outra" checked={wood === 'outra'} onChange={() => { setWood('outra'); touch('wood')(); }} />
-              <span className="wj-woodopt-name">Outra madeira</span>
-              <span className="wj-woodopt-sub">Escreva qual</span>
+              <span className="wj-woodopt-name">Outra</span>
+              <span className="wj-woodopt-sub">Descreva qual quer</span>
             </label>
             <label className={'wj-woodopt is-text' + (wood === 'aconselhem' ? ' is-on' : '')}>
               <input type="radio" name="wood" value="aconselhem" checked={wood === 'aconselhem'} onChange={() => { setWood('aconselhem'); touch('wood')(); }} />
@@ -163,8 +173,8 @@ export function NewOrder() {
           </fieldset>
           {tried && errs.wood && <Text role="alert">{errs.wood}</Text>}
           {wood === 'outra' && (
-            <span id="f-other"><TextArea label="Que madeira quer?" value={other} onChange={setOther} onBlur={touch('other')} rows={2} isRequired status={status('other')}
-              placeholder="Ex.: carvalho, nogueira, ou uma madeira escura como a da foto." description="Se não souber o nome, descreva a cor e o aspeto." /></span>
+            <span id="f-other"><TextArea label="Descreva a madeira que quer" value={other} onChange={setOther} onBlur={touch('other')} rows={2} isRequired status={status('other')}
+              placeholder="Ex.: nogueira, ou uma madeira escura e lisa como a da foto que enviei." description="Se não souber o nome, descreva a cor e o aspeto." /></span>
           )}
         </Step>
 
