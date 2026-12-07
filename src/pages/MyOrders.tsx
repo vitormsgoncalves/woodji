@@ -17,9 +17,10 @@ import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store';
-import { STATUS, date, dateTime, kz, totals, type Order } from '../lib/model';
+import { date, kz, totals, type Order } from '../lib/model';
 import { QuoteSheet } from '../brand/QuoteSheet';
 import { Files, StatusBadge, Track, go } from '../ui';
+import { OrderTracker } from '../brand/Tracker';
 
 const page = { paddingBlock: 6 as const, paddingInline: 4 as const, maxWidth: 1000, width: '100%', style: { marginInline: 'auto' } };
 
@@ -80,32 +81,21 @@ export function OrderDetail({ id }: { id: string }) {
         <HStack><Button label="Todos os pedidos" variant="ghost" href="#pedidos" /></HStack>
         <HStack hAlign="between" vAlign="end" wrap="wrap" gap={3}>
           <VStack gap={1}>
-            <Text color="secondary">{o.code}</Text>
+            <Text color="secondary">{o.code}, pedido a {date(o.createdAt)}</Text>
             <Heading level={1}>{o.title}</Heading>
           </VStack>
           <StatusBadge s={a.status} />
         </HStack>
-        <Track s={a.status} />
-        <Text size="lg">{a.status === 'orcamentado' && o.payment ? 'Recebemos o comprovativo. Confirmamos o pagamento em breve.' : STATUS[a.status].client}</Text>
       </VStack>
 
-      {a.deliveryDate && a.status !== 'entregue' && a.status !== 'cancelado' && (
-        <Banner status="info" title={`Entrega prevista: ${date(a.deliveryDate)}`} description="Ligamos antes para combinar a hora." collapsible={false} />
-      )}
+      <OrderTracker o={o} action={canPay ? (
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <Button label={`Aceitar e pagar ${kz(total)}`} variant="primary" size="lg" onClick={() => setPayOpen(true)} />
+          <Button label="Ver orçamento" variant="ghost" href={`#pedido-${o.id}`} onClick={(e) => { e.preventDefault(); document.getElementById('folha')?.scrollIntoView({ behavior: 'smooth' }); }} />
+        </HStack>
+      ) : undefined} />
 
-      {canPay && (
-        <Card variant="yellow" padding={5}>
-          <HStack hAlign="between" vAlign="center" wrap="wrap" gap={3}>
-            <VStack gap={0.5}>
-              <Text weight="semibold">Orçamento pronto: {kz(total)}</Text>
-              <Text>Prazo de {q?.leadDays} dias depois do pagamento. Veja a folha abaixo.</Text>
-            </VStack>
-            <Button label="Aceitar e pagar" variant="primary" size="lg" onClick={() => setPayOpen(true)} />
-          </HStack>
-        </Card>
-      )}
-
-      {q ? <QuoteSheet o={o} q={q} s={st.settings} /> : a.status !== 'cancelado' && (
+      {q ? <section id="folha"><QuoteSheet o={o} q={q} s={st.settings} /></section> : a.status !== 'cancelado' && (
         <Card variant="muted" padding={5}><Text>A folha de orçamento aparece aqui quando estiver pronta. Avisamos pelo telefone da sua ficha se faltar alguma informação.</Text></Card>
       )}
 
@@ -123,14 +113,8 @@ export function OrderDetail({ id }: { id: string }) {
           <Files files={o.files} />
         </VStack>
         <VStack gap={3}>
-          <Heading level={2}>Histórico</Heading>
-          <List density="compact">
-            {[...a.history].reverse().map((hst, i) => (
-              <ListItem key={i} label={STATUS[hst.status].label} description={hst.note ? <Text color="secondary">{hst.note}</Text> : undefined} endContent={<Text color="secondary" textWrap="nowrap">{dateTime(hst.at)}</Text>} />
-            ))}
-            {o.payment && <ListItem label="Comprovativo enviado" description={<Text color="secondary">{o.payment.method}</Text>} endContent={<Text color="secondary" textWrap="nowrap">{dateTime(o.payment.sentAt)}</Text>} />}
-            {o.cancelledAt && <ListItem label="Cancelado por si" endContent={<Text color="secondary" textWrap="nowrap">{dateTime(o.cancelledAt)}</Text>} />}
-          </List>
+          <Heading level={2}>Precisa de ajuda?</Heading>
+          <Text>Ligue ou escreva para a oficina e diga o código {o.code}. Respondemos no mesmo dia útil.</Text>
           {canCancel && <HStack><Button label="Cancelar pedido" variant="ghost" onClick={() => setCancelOpen(true)} /></HStack>}
         </VStack>
       </Grid>
