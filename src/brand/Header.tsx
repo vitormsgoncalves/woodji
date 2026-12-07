@@ -63,7 +63,7 @@ export function SiteHeader({ page }: { page: string }) {
       heading={<a href="#inicio" aria-label="Woodji, início" className="wj-brandlink"><Logo size={32} /></a>}
       endContent={<span className="wj-hd-end">
         {st.p?.isAdmin && <Button label="Gestão da loja" variant="ghost" href="#admin" icon={<NavIcon name="shop" />} />}
-        <a href="#pedir" className={'wj-cta' + (page === 'pedir' ? ' is-on' : '')}><NavIcon name="plus" /><span>Pedir orçamento</span></a>
+        <a href="#pedir" className={'wj-hcta' + (page === 'pedir' ? ' is-on' : '')}><NavIcon name="plus" /><span>Pedir orçamento</span></a>
         {signed && (
           <a href="#conta-notificacoes" className={'wj-iconbtn' + (unread ? ' has-new' : '')} aria-label={unread ? `Notificações, ${unread} por ler` : 'Notificações'}>
             <NavIcon name="bell" /><Count n={unread} label={`${unread} por ler`} />
