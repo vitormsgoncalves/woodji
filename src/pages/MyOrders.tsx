@@ -6,7 +6,6 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { List, ListItem } from '@astryxdesign/core/List';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
@@ -17,34 +16,58 @@ import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store';
-import { date, kz, totals, type Order } from '../lib/model';
+import { date, kz, totals, FLOW, STATUS, type Order } from '../lib/model';
 import { QuoteSheet } from '../brand/QuoteSheet';
-import { Files, StatusBadge, Track, go } from '../ui';
-import { OrderTracker } from '../brand/Tracker';
+import { Files, StatusBadge, go } from '../ui';
+import { OrderTracker, Icon, STEP, longDay } from '../brand/Tracker';
 
 const page = { paddingBlock: 6 as const, paddingInline: 4 as const, maxWidth: 1000, width: '100%', style: { marginInline: 'auto' } };
 
 export function MyOrders() {
   const { myOrders, load, settings } = useStore();
+  const isOpen = (o: Order) => !['entregue', 'cancelado'].includes(o.admin.status);
+  const current = myOrders.filter(isOpen);
+  const done = myOrders.filter((o) => !isOpen(o));
+  const card = (o: Order) => {
+    const s = o.admin.status;
+    const idx = FLOW.indexOf(s);
+    const toPay = s === 'orcamentado' && !o.payment;
+    const total = o.admin.quote ? totals(o.admin.quote, settings).total : 0;
+    const line = s === 'cancelado' ? 'Pedido cancelado'
+      : toPay ? 'Orçamento pronto, falta pagar'
+      : s === 'entregue' ? `Entregue${o.admin.history?.length ? ' a ' + date(o.admin.history[o.admin.history.length - 1].at) : ''}`
+      : o.admin.deliveryDate ? `Entrega prevista ${longDay(o.admin.deliveryDate)}`
+      : STATUS[s].client;
+    return (
+      <a key={o.id} href={'#pedido-' + o.id} className={'wj-oc' + (isOpen(o) ? ' is-open' : '') + (toPay ? ' is-pay' : '')}>
+        <span className={'wj-oc-ico wj-trk-step ' + (isOpen(o) ? 'is-now' : 'is-done')} aria-hidden="true"><span className="wj-trk-ico"><Icon name={s === 'pronto' ? 'truck' : STEP[s].icon} /></span></span>
+        <span className="wj-oc-main">
+          <span className="wj-oc-status">{STATUS[s].label}</span>
+          <strong className="wj-oc-title">{o.title}</strong>
+          <span className="wj-oc-line">{line}</span>
+          {s !== 'cancelado' && <span className="wj-oc-bar" aria-label={`Etapa ${idx + 1} de ${FLOW.length}`}>{FLOW.map((f, i) => <i key={f} className={i < idx ? 'd' : i === idx ? 'n' : ''} />)}</span>}
+          <span className="wj-oc-meta">{o.code}, pedido a {date(o.createdAt)}{total ? `, ${kz(total)}` : ''}</span>
+        </span>
+        <span className="wj-oc-go">{toPay ? 'Pagar' : isOpen(o) ? 'Seguir' : 'Ver'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span>
+      </a>
+    );
+  };
   return (
     <VStack gap={5} {...page}>
       <HStack hAlign="between" vAlign="end" wrap="wrap" gap={3}>
         <VStack gap={1}>
           <Heading level={1}>Os meus pedidos</Heading>
-          <Text color="secondary">O estado de cada pedido atualiza aqui assim que a oficina avança.</Text>
+          <Text color="secondary">Cada pedido mostra em que fase está. Atualiza sozinho quando a oficina avança.</Text>
         </VStack>
         <Button label="Novo pedido" variant="primary" href="#pedir" />
       </HStack>
       {load === 'loading' ? <Spinner label="A carregar pedidos" /> : myOrders.length === 0 ? (
         <EmptyState title="Ainda não fez nenhum pedido" description="Envie fotos ou um esboço da peça que quer. O orçamento aparece aqui." actions={<Button label="Pedir orçamento" variant="primary" href="#pedir" />} />
       ) : (
-        <List hasDividers edge="flush">
-          {myOrders.map((o) => (
-            <ListItem key={o.id} href={'#pedido-' + o.id} label={<Text weight="semibold">{o.title}</Text>}
-              description={<VStack gap={1} paddingBlockStart={1}><Text color="secondary">{o.code}, pedido a {date(o.createdAt)}</Text><Track s={o.admin.status} /></VStack>}
-              endContent={<VStack gap={1} hAlign="end"><StatusBadge s={o.admin.status} />{o.admin.quote && <Text hasTabularNumbers textWrap="nowrap">{kz(totals(o.admin.quote, settings).total)}</Text>}</VStack>} />
-          ))}
-        </List>
+        <VStack gap={6}>
+          {current.length > 0 && <VStack gap={3}><Heading level={2}>Em curso ({current.length})</Heading><span className="wj-oclist">{current.map(card)}</span></VStack>}
+          {done.length > 0 && <VStack gap={3}><Heading level={2}>Concluídos ({done.length})</Heading><span className="wj-oclist">{done.map(card)}</span></VStack>}
+        </VStack>
       )}
     </VStack>
   );

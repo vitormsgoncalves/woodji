@@ -1,5 +1,4 @@
 import { AppShell } from '@astryxdesign/core/AppShell';
-import { TopNav, TopNavItem } from '@astryxdesign/core/TopNav';
 import { SideNav, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -7,6 +6,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { Center } from '@astryxdesign/core/Center';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { Logo } from './brand/Logo';
+import { SiteHeader, LiveOrderBar, TabBar } from './brand/Header';
 import { useStore } from './lib/store';
 import { NeedsAccount } from './pages/Auth';
 import { IS_DEMO } from './lib/platform';
@@ -26,17 +26,6 @@ import { AdminProjects } from './admin/Projects';
 import { WoodsPage } from './admin/Woods';
 import { ProjectsPage } from './pages/Projects';
 
-const BellIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
-);
-
-const PUBLIC = [
-  { h: 'inicio', label: 'Início' },
-  { h: 'projetos', label: 'Trabalhos' },
-  { h: 'pedir', label: 'Pedir orçamento' },
-  { h: 'pedidos', label: 'Os meus pedidos' },
-  { h: 'conta', label: 'A minha conta' },
-];
 const ADMIN = [
   { h: 'admin', label: 'Painel', icon: 'home' },
   { h: 'admin-pedidos', label: 'Pedidos', icon: 'document' },
@@ -96,26 +85,15 @@ export default function App() {
   }
 
   const page = hash.startsWith('pedido-') ? 'pedidos' : hash.startsWith('conta') || hash === 'ficha' ? 'conta' : hash;
-  const unread = st.notifications.filter((n) => !n.readAt).length;
   return (
     <AppShell
       height="auto"
       variant="wash"
-      topNav={
-        <TopNav label="Navegação principal" heading={<a href="#inicio" aria-label="Woodji, início" style={{ display: 'flex' }}><Logo size={32} /></a>}
-          endContent={<>
-            {isAdmin && <Button label="Gestão da loja" variant="primary" href="#admin" />}
-            {st.signedIn && st.mode === 'supabase' && <Button label={unread ? `Notificações (${unread})` : 'Notificações'} variant={unread ? 'secondary' : 'ghost'} href="#conta-notificacoes" icon={<BellIcon />} isIconOnly={!unread} />}
-            {st.mode === 'supabase' && (st.signedIn
-              ? <Button label="Sair" variant="ghost" onClick={() => st.signOut()} />
-              : <Button label="Entrar" variant="secondary" href="#pedidos" />)}
-          </>}>
-          {PUBLIC.filter((n) => n.h !== 'conta' || st.signedIn).map((n) => <TopNavItem key={n.h} label={n.label} href={'#' + n.h} isSelected={page === n.h} />)}
-        </TopNav>
-      }
+      topNav={<SiteHeader page={page} />}
       contentPadding={0}
     >
       <Notice />
+      <LiveOrderBar page={page} />
       <VStack padding={0}>
         {hash === 'pedir' ? <NeedsAccount title="Crie a sua conta para pedir o orçamento" description="Com a conta recebe o orçamento, paga e vê o estado de cada pedido até à entrega. Leva poucos segundos."><NewOrder /></NeedsAccount>
           : hash === 'pedidos' ? <NeedsAccount title="Entre para ver os seus pedidos" description="Use a mesma conta com que fez o pedido."><MyOrders /></NeedsAccount>
@@ -124,6 +102,7 @@ export default function App() {
           : hash === 'projetos' ? <ProjectsPage />
           : <Home />}
       </VStack>
+      <TabBar page={page} />
     </AppShell>
   );
 }

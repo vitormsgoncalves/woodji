@@ -5,7 +5,7 @@ import { FLOW, STATUS, DAY, date, dateTime, type Order, type Status } from '../l
 // Seguimento do pedido ao estilo das grandes lojas: estado em destaque, data prevista,
 // etapas com ícones animados e histórico com horas. Atualiza ao vivo.
 
-const STEP: Record<Status, { short: string; icon: string }> = {
+export const STEP: Record<Status, { short: string; icon: string }> = {
   recebido: { short: 'Recebido', icon: 'inbox' },
   em_analise: { short: 'Em análise', icon: 'ruler' },
   orcamentado: { short: 'Orçamento', icon: 'doc' },
@@ -17,7 +17,7 @@ const STEP: Record<Status, { short: string; icon: string }> = {
 };
 
 /** Ícones de traço, desenhados para cada etapa da oficina. */
-function Icon({ name }: { name: string }) {
+export function Icon({ name }: { name: string }) {
   const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   switch (name) {
     case 'inbox': return <svg viewBox="0 0 24 24" {...p}><path d="M4 13l2.5-7h11L20 13v5H4z" /><path d="M4 13h5l1 2h4l1-2h5" /><path className="wj-i-drop" d="M12 3v6M9.5 6.5L12 9l2.5-2.5" /></svg>;
@@ -47,7 +47,7 @@ function useAgo(t?: number) {
 
 const WEEK = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-const longDay = (t: number) => { const d = new Date(t); return `${WEEK[d.getDay()]}, ${d.getDate()} ${MES[d.getMonth()]}`; };
+export const longDay = (t: number) => { const d = new Date(t); return `${WEEK[d.getDay()]}, ${d.getDate()} ${MES[d.getMonth()]}`; };
 
 /** Mensagem principal, em linguagem de cliente. */
 function headline(o: Order): { title: string; sub: string } {
