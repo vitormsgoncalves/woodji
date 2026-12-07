@@ -60,7 +60,7 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   company: 'Woodji', phone: '', email: '', address: 'Luanda, Angola',
-  bank: '', iban: '', holder: 'Woodji', express: '',
+  bank: '', iban: 'AO06 0006 0000 8150 3502 3013 6', holder: 'Woodji', express: '',
   payExpress: true, payVisa: true, payTransfer: true, visaLink: '',
   laborPct: 60, vatPct: 14, leadDays: 21,
   heroWood: 'wenge', ctaWood: 'mukwa', woodsTitle: 'Escolha a madeira', woodsText: 'Cada orçamento diz qual foi usada e porquê. Estas são as que temos na oficina.',

@@ -135,13 +135,14 @@ export function OrderDetail({ id }: { id: string }) {
 }
 
 type Method = 'express' | 'visa' | 'transfer';
-const METHOD_LABEL: Record<Method, string> = { express: 'Multicaixa Express', visa: 'Cartão Visa', transfer: 'Transferência bancária' };
+const METHOD_LABEL: Record<Method, string> = { express: 'Multicaixa Express', visa: 'Cartão Visa', transfer: 'Transferência' };
 
 function PayDialog({ o, total, onClose }: { o: Order; total: number; onClose: () => void }) {
   const st = useStore();
   const toast = useToast();
   const s = st.settings;
-  const methods = (['express', 'visa', 'transfer'] as Method[]).filter((m) => (m === 'express' ? s.payExpress : m === 'visa' ? s.payVisa : s.payTransfer));
+  // O cartão só aparece quando há link de pagamento; sem ele o cliente não teria como pagar.
+  const methods = (['express', 'transfer', 'visa'] as Method[]).filter((m) => (m === 'express' ? s.payExpress : m === 'visa' ? s.payVisa && !!s.visaLink : s.payTransfer));
   const [method, setMethod] = useState<Method>(methods[0] ?? 'transfer');
   const [file, setFile] = useState<File | null>(null);
   const [tried, setTried] = useState(false);
@@ -198,7 +199,7 @@ function PayDialog({ o, total, onClose }: { o: Order; total: number; onClose: ()
           <MetadataListItem label="Valor a pagar"><Text weight="semibold">{kz(total)}</Text></MetadataListItem>
           <MetadataListItem label="Descritivo"><HStack gap={2} vAlign="center"><Text>{o.code}</Text><CopyBtn k="ref" v={o.code} /></HStack></MetadataListItem>
           {method === 'express' && !auto && s.express && <MetadataListItem label="Número Multicaixa Express"><HStack gap={2} vAlign="center"><Text>{s.express}</Text><CopyBtn k="exp" v={s.express.replace(/\s/g, '')} /></HStack></MetadataListItem>}
-          {method === 'transfer' && <>
+          {(method === 'transfer' || (method === 'express' && !auto && !s.express)) && <>
             {s.bank && <MetadataListItem label="Banco">{s.bank}</MetadataListItem>}
             {s.iban && <MetadataListItem label="IBAN"><HStack gap={2} vAlign="center" wrap="wrap"><Text wordBreak="break-all">{s.iban}</Text><CopyBtn k="iban" v={s.iban} /></HStack></MetadataListItem>}
             {s.holder && <MetadataListItem label="Titular">{s.holder}</MetadataListItem>}
@@ -221,13 +222,28 @@ function PayDialog({ o, total, onClose }: { o: Order; total: number; onClose: ()
         )}
         {method === 'express' && !auto && (s.express
           ? <Text>Na app Multicaixa Express, escolha transferir para telemóvel, use este número, o valor exato e o código do pedido como descritivo. Depois junte a captura do ecrã de confirmação.</Text>
-          : <Banner status="warning" title="Número Multicaixa Express por configurar" description="Escolha outro método, ou contacte a Woodji." collapsible={false} />)}
+          : s.iban
+            ? <VStack gap={1}>
+                <Text weight="semibold">Como pagar com Multicaixa Express</Text>
+                <Text>1. Na app, abra Transferências e escolha IBAN.</Text>
+                <Text>2. Cole o IBAN acima, o valor exato e {o.code} no descritivo.</Text>
+                <Text>3. Guarde a captura do ecrã de confirmação e junte-a aqui.</Text>
+              </VStack>
+            : <Banner status="warning" title="Dados de pagamento por configurar" description="Escolha outro método, ou contacte a Woodji." collapsible={false} />)}
         {method === 'visa' && (s.visaLink
           ? <VStack gap={2}>
               <Text>O pagamento com cartão abre numa página segura do banco. No fim, guarde o recibo e junte-o aqui.</Text>
               <HStack><Button label={`Pagar ${kz(total)} com cartão`} variant="primary" href={s.visaLink.replace('{codigo}', encodeURIComponent(o.code)).replace('{valor}', String(Math.round(total)))} target="_blank" /></HStack>
             </VStack>
           : <Banner status="info" title="Pagamento com cartão em breve" description="Por agora, pague por Multicaixa Express ou transferência." collapsible={false} />)}
+        {method === 'transfer' && s.iban && (
+          <VStack gap={1}>
+            <Text weight="semibold">Como pagar por transferência</Text>
+            <Text>1. No banco ou no Multicaixa Express, transfira o valor exato para o IBAN acima.</Text>
+            <Text>2. Escreva {o.code} no descritivo, para sabermos de que pedido é.</Text>
+            <Text>3. Junte aqui o comprovativo. Confirmamos assim que o dinheiro entrar na conta, normalmente no mesmo dia útil.</Text>
+          </VStack>
+        )}
         {method === 'transfer' && !s.iban && <Banner status="warning" title="IBAN por configurar" description="Contacte a Woodji para receber o IBAN antes de pagar." collapsible={false} />}
 
         {!auto && <FileInput label="Comprovativo" mode="dropzone" value={file} onChange={(f) => setFile(Array.isArray(f) ? f[0] ?? null : f)} accept="image/*,application/pdf" maxSize={20 * 1024 * 1024}
