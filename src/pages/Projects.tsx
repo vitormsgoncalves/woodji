@@ -25,6 +25,7 @@ export function ProjectCard({ p, onOpen }: { p: Project; onOpen: () => void }) {
     <button type="button" className="wj-project" onClick={onOpen} aria-label={`${p.title}, ver fotos e detalhes`}>
       <span className="wj-project-img">
         {cover ? <img src={blobUrl(cover.id) || undefined} alt="" loading="lazy" width={480} height={360} /> : <WoodGrain species={speciesFor(p.material, mat)} seed={p.title.length} />}
+        {p.photos.some((f) => f.type.startsWith('video/')) && <span className="wj-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>Vídeo</span>}
         {!p.published && <span className="wj-draft">Rascunho</span>}
       </span>
       <span className="wj-project-txt">
@@ -38,20 +39,26 @@ export function ProjectCard({ p, onOpen }: { p: Project; onOpen: () => void }) {
 export function ProjectDialog({ p, onClose }: { p: Project; onClose: () => void }) {
   const { settings } = useStore();
   useFileUrls();
-  const imgs = p.photos.filter((f) => f.type.startsWith('image/'));
+  const vids = p.photos.filter((f) => f.type.startsWith('video/'));
+  // A foto com o mesmo nome do vídeo é a capa: não aparece repetida na galeria.
+  const posters = new Set(vids.map((v) => v.id.replace(/\.\w+$/, '.jpg')));
+  const imgs = p.photos.filter((f) => f.type.startsWith('image/') && !(vids.length && posters.has(f.id)));
+  const media = [...vids, ...imgs];
   const strip = useRef<HTMLSpanElement>(null);
   const move = (dir: number) => strip.current?.scrollBy({ left: dir * strip.current.clientWidth, behavior: 'smooth' });
   return (
     <Dialog isOpen onOpenChange={(v) => !v && onClose()} width={880} maxHeight="92dvh">
       <DialogHeader title={p.title} subtitle={`${p.category}, entregue em ${when(p.deliveredAt)}`} onOpenChange={(v) => !v && onClose()} />
       <VStack gap={4} padding={5}>
-        {imgs.length > 0 && (
+        {media.length > 0 && (
           <VStack gap={2}>
             <span className="wj-gallery" ref={strip} tabIndex={0} aria-label="Fotos do trabalho"
               onKeyDown={(e) => { if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1); }}>
-              {imgs.map((f, i) => <img key={f.id} src={blobUrl(f.id) || undefined} alt={`${p.title}, foto ${i + 1} de ${imgs.length}`} loading="lazy" />)}
+              {media.map((f, i) => f.type.startsWith('video/')
+                ? <video key={f.id} src={blobUrl(f.id) || undefined} poster={blobUrl(f.id.replace(/\.\w+$/, '.jpg')) || undefined} controls playsInline muted autoPlay loop preload="metadata" aria-label={`${p.title}, vídeo`} />
+                : <img key={f.id} src={blobUrl(f.id) || undefined} alt={`${p.title}, foto ${i + 1} de ${media.length}`} loading="lazy" />)}
             </span>
-            {imgs.length > 1 && <HStack gap={2} hAlign="end"><Button size="sm" label="Foto anterior" onClick={() => move(-1)} /><Button size="sm" label="Foto seguinte" onClick={() => move(1)} /></HStack>}
+            {media.length > 1 && <HStack gap={2} hAlign="end"><Button size="sm" label="Foto anterior" onClick={() => move(-1)} /><Button size="sm" label="Foto seguinte" onClick={() => move(1)} /></HStack>}
           </VStack>
         )}
         <Grid columns={{ minWidth: 240, max: 2 }} gap={4}>

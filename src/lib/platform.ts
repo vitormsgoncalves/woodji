@@ -77,6 +77,8 @@ let resolver: ((id: string) => Promise<string>) | null = null;
 export function setUrlResolver(r: (id: string) => Promise<string>) { resolver = r; }
 
 export function blobUrl(id: string): string {
+  // Ficheiros publicados com o site (pasta public/): caminho relativo, igual em todas as versões.
+  if (id.startsWith('static/')) return id.slice(7);
   const d = demoFiles.get(id);
   if (d) return d;
   if (!resolver) return '/_blob/' + encodeURIComponent(id);
