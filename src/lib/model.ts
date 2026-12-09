@@ -118,7 +118,8 @@ export function panelArea(it: Pick<QuoteItem, 'shape' | 'w' | 'h' | 'd'>): numbe
 
 export function suggestUnit(it: Pick<QuoteItem, 'shape' | 'w' | 'h' | 'd' | 'material'>, s: Settings): number {
   const m = s.materials.find((x) => x.id === it.material) ?? s.materials[0];
-  const raw = panelArea(it) * (m?.m2 ?? 0) * 1.15; // 15% de desperdício de corte
+  // Preço da peça já com tudo: material (com 15% de desperdício de corte) + mão de obra e acabamento (laborPct).
+  const raw = panelArea(it) * (m?.m2 ?? 0) * 1.15 * (1 + (s.laborPct || 0) / 100);
   return Math.round(raw / 500) * 500;
 }
 
@@ -135,7 +136,7 @@ export function newQuote(o: ClientOrder, s: Settings): Quote {
   const chosen = o.wood?.materialId && s.materials.some((m) => m.id === o.wood!.materialId) ? o.wood.materialId : undefined;
   const base = { shape, material: chosen ?? s.materials[0]?.id ?? 'mdf18', ...dims };
   const item: QuoteItem = { id: uid(), desc: o.title || o.category, qty: 1, unit: suggestUnit(base, s), ...base };
-  return { items: [item], labor: Math.round(item.unit * s.laborPct / 100 / 500) * 500, finish: 0, delivery: 0, discount: 0, vat: true, leadDays: s.leadDays, validDays: 15, notes: '' };
+  return { items: [item], labor: 0, finish: 0, delivery: 0, discount: 0, vat: true, leadDays: s.leadDays, validDays: 15, notes: '' };
 }
 
 export const kz = (n: number) => new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 0 }).format(Math.round(n || 0)) + ' Kz';

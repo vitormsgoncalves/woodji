@@ -70,7 +70,7 @@ export function SettingsPage() {
       <Divider />
       <Heading level={2}>Preços e prazos</Heading>
       <Grid columns={{ minWidth: 180, max: 3 }} gap={3}>
-        <NumberInput label="Mão de obra sugerida" units="%" value={f.laborPct} onChange={set('laborPct')} min={0} max={300} description="Sobre o valor das peças." />
+        <NumberInput label="Mão de obra e acabamento" units="%" value={f.laborPct} onChange={set('laborPct')} min={0} max={300} description="Somado ao custo do material no preço calculado de cada peça." />
         <NumberInput label="IVA" units="%" value={f.vatPct} onChange={set('vatPct')} min={0} max={100} />
         <NumberInput label="Prazo habitual" units="dias" value={f.leadDays} onChange={set('leadDays')} min={1} isIntegerOnly />
       </Grid>

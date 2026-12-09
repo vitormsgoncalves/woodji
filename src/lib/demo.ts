@@ -8,8 +8,8 @@ export const demoFiles = new Map<string, string>();
 
 function seed(): Record<string, any> {
   const now = Date.now(), D = 86400000;
-  const it = (id: string, desc: string, shape: string, w: number, h: number, d: number, unit: number, material = 'mdf18') => ({ id, desc, shape, material, w, h, d, qty: 1, unit });
-  const q = (items: any[], iss: number) => ({ items, labor: 120000, finish: 25000, delivery: 15000, discount: 0, vat: true, leadDays: 21, validDays: 15, notes: 'Acabamento em verniz mate. Confirmamos as medidas no local antes de cortar.', issuedAt: iss });
+  const it = (id: string, desc: string, shape: string, w: number, h: number, d: number, unit: number, material = 'melaminico') => ({ id, desc, shape, material, w, h, d, qty: 1, unit });
+  const q = (items: any[], iss: number) => ({ items: items.map((x: any, k: number) => (k === 0 ? { ...x, unit: x.unit + Math.round(160000 / (x.qty || 1)) } : x)), labor: 0, finish: 0, delivery: 0, discount: 0, vat: true, leadDays: 21, validDays: 15, notes: 'Acabamento em verniz mate. Confirmamos as medidas no local antes de cortar.', issuedAt: iss });
   return {
     'clients/demo': {
       profile: { name: 'Cliente de demonstração', phone: '923 000 000', email: '', nif: '', address: '', city: 'Luanda', company: '', notes: '' },

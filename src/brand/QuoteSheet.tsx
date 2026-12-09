@@ -9,7 +9,7 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Logo } from './Logo';
 import { Drawing } from './Drawing';
-import { DAY, date, kz, totals, SHAPES, type Order, type Quote, type QuoteItem, type Settings } from '../lib/model';
+import { DAY, date, kz, totals, type Order, type Quote, type QuoteItem, type Settings } from '../lib/model';
 import { blobUrl, useFileUrls } from '../lib/platform';
 
 /** A folha de orçamento, tal como o cliente a vê. */
@@ -65,10 +65,10 @@ export function QuoteSheet({ o, q, s }: { o: Order; q: Quote; s: Settings }) {
       </VStack>
 
       <VStack gap={2}>
-        <Heading level={3}>Peças e materiais</Heading>
+        <Heading level={3}>Orçamento por peça</Heading>
         <span className="wj-scroll">
           <Table<QuoteItem & { total: number }> data={rows} idKey="id" density="compact" columns={[
-            { key: 'desc', header: 'Peça', renderCell: (r) => <VStack gap={0}><Text weight="medium">{r.desc}</Text><Text color="secondary" size="sm">{SHAPES.find((x) => x.value === r.shape)?.label}</Text></VStack> },
+            { key: 'desc', header: 'Peça', renderCell: (r) => <VStack gap={0}><Text weight="medium">{r.desc}</Text><Text color="secondary" size="sm">Mão de obra + material + acabamento</Text><Text color="secondary" size="sm">Transporte e montagem incluídos</Text></VStack> },
             { key: 'dims', header: 'Medidas (cm)', renderCell: (r) => <Text hasTabularNumbers textWrap="nowrap">{r.w} × {r.h} × {r.d}</Text> },
             { key: 'material', header: 'Material', renderCell: (r) => mat(r.material) },
             { key: 'qty', header: 'Qtd.', align: 'end' },
@@ -82,10 +82,11 @@ export function QuoteSheet({ o, q, s }: { o: Order; q: Quote; s: Settings }) {
           {q.notes && <><Heading level={3}>Notas</Heading><Text>{q.notes}</Text></>}
         </VStack>
         <VStack gap={1}>
-          <Line l="Peças e materiais" v={kz(t.materials)} />
+          <Line l="Peças (mão de obra + material + acabamento)" v={kz(t.materials)} />
           {q.labor > 0 && <Line l="Mão de obra" v={kz(q.labor)} />}
           {q.finish > 0 && <Line l="Acabamento" v={kz(q.finish)} />}
           {q.delivery > 0 && <Line l="Transporte e montagem" v={kz(q.delivery)} />}
+          {!q.delivery && <Line l="Transporte e montagem" v="Incluído" />}
           {q.discount > 0 && <Line l="Desconto" v={'− ' + kz(q.discount)} />}
           {q.vat && <Line l={`IVA ${s.vatPct}%`} v={kz(t.vat)} />}
           <HStack hAlign="between" vAlign="end" paddingBlockStart={2}>

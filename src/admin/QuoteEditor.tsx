@@ -77,7 +77,6 @@ function Editor({ o }: { o: Order }) {
     n.unit = suggestUnit(n, s);
     setQ((x) => ({ ...x, items: [...x.items, n] })); setSel(n.id);
   };
-  const laborFromPct = () => setQ((x) => ({ ...x, labor: Math.round(x.items.reduce((acc, i) => acc + i.unit * i.qty, 0) * s.laborPct / 100 / 500) * 500 }));
 
   async function run(label: string, fn: () => Promise<void>, ok: string) {
     setBusy(label);
@@ -135,8 +134,7 @@ Responde só com JSON: {"items":[{"desc":"texto curto","shape":"movel|mesa|paine
         return { ...base, unit: suggestUnit(base, s) };
       });
       if (!items.length) throw new Error('A análise não devolveu peças. Preencha à mão.');
-      const mats = items.reduce((acc, i) => acc + i.unit * i.qty, 0);
-      setQ((x) => ({ ...x, items, notes: out.notes ? String(out.notes) : x.notes, leadDays: Number(out.leadDays) > 0 ? Math.round(Number(out.leadDays)) : x.leadDays, labor: Math.round(mats * s.laborPct / 100 / 500) * 500 }));
+      setQ((x) => ({ ...x, items, notes: out.notes ? String(out.notes) : x.notes, leadDays: Number(out.leadDays) > 0 ? Math.round(Number(out.leadDays)) : x.leadDays, labor: 0, finish: 0, delivery: 0 }));
       setSel(items[0].id);
       toast({ body: `Proposta preenchida com ${items.length} peça${items.length > 1 ? 's' : ''}. Reveja medidas e preços antes de enviar.` });
     } catch (e) {
@@ -203,7 +201,7 @@ Responde só com JSON: {"items":[{"desc":"texto curto","shape":"movel|mesa|paine
         <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
           <VStack gap={0.5}>
             <Heading level={2}>Folha de orçamento</Heading>
-            <Text color="secondary">O preço sugerido usa a área de chapa, o preço do material por m² e 15% de desperdício.</Text>
+            <Text color="secondary">O preço sugerido de cada peça junta o material (área de chapa, preço por m² e 15% de desperdício) com a mão de obra e o acabamento ({s.laborPct}%, nas Definições).</Text>
           </VStack>
           {st.p?.sample && !locked && <Button label="Propor peças a partir das fotos" onClick={aiFill} isLoading={busy === 'ai'} />}
         </HStack>
@@ -230,7 +228,7 @@ Responde só com JSON: {"items":[{"desc":"texto curto","shape":"movel|mesa|paine
                 <NumberInput label="Altura" units="cm" value={i.h} onChange={(v) => setItem(i.id, { h: v })} min={1} isReadOnly={locked} />
                 <NumberInput label="Profundidade" units="cm" value={i.d} onChange={(v) => setItem(i.id, { d: v })} min={1} isReadOnly={locked} />
                 <NumberInput label="Quantidade" value={i.qty} onChange={(v) => setItem(i.id, { qty: v })} min={1} isIntegerOnly isReadOnly={locked} />
-                <NumberInput label="Preço unitário" units="Kz" formatValue={fmtN} value={i.unit} onChange={(v) => setItem(i.id, { unit: v })} min={0} step={500} isReadOnly={locked} />
+                <NumberInput label="Preço (mão de obra + material + acabamento)" units="Kz" formatValue={fmtN} value={i.unit} onChange={(v) => setItem(i.id, { unit: v })} min={0} step={500} isReadOnly={locked} />
               </Grid>
               {!locked && suggestUnit(i, s) !== i.unit && (
                 <HStack gap={2} vAlign="center" wrap="wrap">
@@ -246,24 +244,22 @@ Responde só com JSON: {"items":[{"desc":"texto curto","shape":"movel|mesa|paine
         <Grid columns={{ minWidth: 300, max: 2 }} gap={6}>
           <VStack gap={3}>
             <Grid columns={{ minWidth: 150, max: 2 }} gap={3}>
-              <NumberInput label="Mão de obra" units="Kz" formatValue={fmtN} value={q.labor} onChange={(v) => setQ({ ...q, labor: v })} min={0} step={500} isReadOnly={locked} />
-              <NumberInput label="Acabamento" units="Kz" formatValue={fmtN} value={q.finish} onChange={(v) => setQ({ ...q, finish: v })} min={0} step={500} isReadOnly={locked} />
-              <NumberInput label="Transporte e montagem" units="Kz" formatValue={fmtN} value={q.delivery} onChange={(v) => setQ({ ...q, delivery: v })} min={0} step={500} isReadOnly={locked} />
-              <NumberInput label="Desconto" units="Kz" formatValue={fmtN} value={q.discount} onChange={(v) => setQ({ ...q, discount: v })} min={0} step={500} isReadOnly={locked} />
+              <NumberInput label="Desconto" units="Kz" formatValue={fmtN} value={q.discount} onChange={(v) => setQ({ ...q, discount: v })} min={0} step={500} isReadOnly={locked} isOptional description="Só aparece ao cliente se for maior que 0." />
               <NumberInput label="Prazo de entrega" units="dias" value={q.leadDays} onChange={(v) => setQ({ ...q, leadDays: v })} min={1} isIntegerOnly isReadOnly={locked} />
               <NumberInput label="Validade" units="dias" value={q.validDays} onChange={(v) => setQ({ ...q, validDays: v })} min={1} isIntegerOnly isReadOnly={locked} />
             </Grid>
-            {!locked && <HStack><Button size="sm" variant="ghost" label={`Mão de obra a ${s.laborPct}% das peças`} onClick={laborFromPct} /></HStack>}
+            <Text color="secondary">Cada peça tem um só preço com mão de obra, material e acabamento. Transporte e montagem estão sempre incluídos.</Text>
             <Switch label={`Cobrar IVA (${s.vatPct}%)`} value={q.vat} onChange={(v) => setQ({ ...q, vat: v })} isDisabled={locked} />
             <TextArea label="Notas para o cliente" value={q.notes} onChange={(v) => setQ({ ...q, notes: v })} rows={3} isOptional isReadOnly={locked} placeholder="Acabamento em verniz mate. Puxadores incluídos. Confirmamos as medidas no local antes de cortar." />
           </VStack>
           <Card padding={5} variant="muted">
             <VStack gap={1.5}>
-              <Row l="Peças e materiais" v={kz(t.materials)} />
-              <Row l="Mão de obra" v={kz(q.labor)} />
-              <Row l="Acabamento" v={kz(q.finish)} />
-              <Row l="Transporte e montagem" v={kz(q.delivery)} />
-              <Row l="Desconto" v={q.discount ? '− ' + kz(q.discount) : kz(0)} />
+              <Row l="Peças (mão de obra + material + acabamento)" v={kz(t.materials)} />
+              {q.labor > 0 && <Row l="Mão de obra (orçamento antigo)" v={kz(q.labor)} />}
+              {q.finish > 0 && <Row l="Acabamento (orçamento antigo)" v={kz(q.finish)} />}
+              {q.delivery > 0 && <Row l="Transporte (orçamento antigo)" v={kz(q.delivery)} />}
+              <Row l="Transporte e montagem" v="Incluído" />
+              {q.discount > 0 && <Row l="Desconto" v={'− ' + kz(q.discount)} />}
               <Row l={q.vat ? `IVA ${s.vatPct}%` : 'Sem IVA'} v={kz(t.vat)} />
               <Divider />
               <HStack hAlign="between" vAlign="end"><Text weight="semibold">Total</Text><span className="wj-num" style={{ fontSize: 44, lineHeight: 1 }} aria-live="polite">{kz(t.total)}</span></HStack>
